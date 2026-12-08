@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><link rel="icon" href="data:,">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mod Studio</title>
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--panel2:#1f232c;--line:#2b303b;--text:#e6e8ee;--dim:#9aa3b2;--acc:#e8a23a;--ok:#5cc28a;--bad:#e5655b;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:16px;margin:0;letter-spacing:.5px}header h1 b{color:var(--acc)}
+nav{display:flex;gap:4px}nav button{background:none;border:0;color:var(--dim);padding:8px 12px;border-radius:6px;cursor:pointer;font-size:14px}
+nav button.on{background:var(--panel2);color:var(--text)}#status{margin-left:auto;font-size:12px;color:var(--dim)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--bad)}.dot.ok{background:var(--ok)}
+main{padding:18px;max-width:1400px;margin:0 auto}section{display:none}section.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.card h2{font-size:14px;margin:0 0 12px;color:var(--acc);text-transform:uppercase;letter-spacing:.8px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.grow{flex:1;min-width:0}
+input,select,textarea{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:7px 9px;font:inherit}
+textarea{width:100%;font-family:var(--mono);font-size:13px}
+button.b{background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:7px 13px;border-radius:6px;cursor:pointer}
+button.b:hover{border-color:var(--acc)}button.p{background:var(--acc);border-color:var(--acc);color:#1a1205;font-weight:600}
+.muted{color:var(--dim);font-size:12px}.mono{font-family:var(--mono);font-size:12px}
+.bar{height:8px;background:var(--panel2);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);width:0}
+.log{background:#0a0c10;border:1px solid var(--line);border-radius:6px;padding:8px;height:150px;overflow:auto;font-family:var(--mono);font-size:12px;white-space:pre-wrap;color:#b9c1cf}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid var(--line);padding:6px;vertical-align:top;text-align:left}
+th{color:var(--dim);font-weight:500;font-size:12px}td.src{width:42%;white-space:pre-wrap}td.ctx{width:14%;color:var(--dim);font-size:12px}
+td textarea{min-height:38px;font-family:inherit;font-size:13px}.issue{outline:1px solid var(--bad)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.grid3{display:grid;grid-template-columns:320px minmax(0,1fr);gap:14px}
+.grid2>*,.grid3>*{min-width:0}#plancard,#plancard *{overflow-wrap:anywhere}#plancard input,#plancard textarea{min-width:0;max-width:100%;box-sizing:border-box}
+#chatlog{height:56vh;overflow:auto;background:#0a0c10;border:1px solid var(--line);border-radius:8px;padding:10px}
+.msg{margin:0 0 12px}.msg .who{font-size:11px;color:var(--dim);text-transform:uppercase}.msg pre{white-space:pre-wrap;margin:4px 0;font-family:var(--mono);font-size:12.5px}
+.msg.u pre{color:#cfe3ff}.think{color:#7d8696;font-size:12px;max-height:120px;overflow:auto;border-left:2px solid var(--line);padding-left:8px;white-space:pre-wrap}
+.chip{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:2px 9px;margin:2px;font-size:12px;cursor:pointer}
+.files{max-height:56vh;overflow:auto;font-family:var(--mono);font-size:12px}.files div{cursor:pointer;padding:1px 4px;border-radius:3px;white-space:nowrap}
+.files div:hover{background:var(--panel2)}.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.gal figure{margin:0;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px;cursor:pointer}.gal figure.sel{border-color:var(--acc)}
+.gal img{width:100%;image-rendering:pixelated;background:repeating-conic-gradient(#222 0 25%,#2c2c2c 0 50%) 0 0/16px 16px;border-radius:4px}
+.kv{display:grid;grid-template-columns:160px 1fr;gap:4px 12px;font-size:13px}.kv div:nth-child(odd){color:var(--dim)}
+#login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:9}
+#login .card{width:360px}
+@keyframes msind{0%{margin-left:-30%}100%{margin-left:100%}}
+</style>
+</head>
+<body>
+<div id="login" style="display:none"><div class="card"><h2>Mod Studio</h2>
+<p class="muted">Enter the studio key. It's printed in the Vast log and saved in /workspace/modstudio/key.txt.</p>
+<div class="row"><input id="keyin" class="grow" type="password" placeholder="key"><button class="b p" onclick="login()">Enter</button></div></div></div>
+
+<header><h1>MOD <b>STUDIO</b></h1>
+<nav id="nav"></nav>
+<select id="proj" onchange="selectProject(this.value)"></select>
+<span id="status">…</span></header>
+
+<main>
+<!-- PROJECT -->
+<section id="t-project">
+ <div class="grid2">
+  <div class="card"><h2>Project</h2>
+   <div class="row"><input id="newname" placeholder="new project name" class="grow"><button class="b" onclick="newProject()">Create</button></div>
+   <p class="muted">Each project holds one game. Originals are kept; your changes are layered on top and merged when you export.</p>
+  </div>
+  <div class="card"><h2>Upload game zip</h2>
+   <div class="row"><input type="file" id="zipfile" accept=".zip,.7z,.rar" class="grow"><button class="b p" onclick="uploadZip()">Upload &amp; import</button></div>
+   <div class="bar" style="margin-top:10px"><i id="upbar"></i></div>
+   <p class="muted" id="uptext">Resumable: if the connection drops, pick the same file again and it continues where it stopped.</p>
+  </div>
+ </div>
+ <div class="grid2">
+  <div class="card"><h2>Import from Hugging Face (private repo)</h2>
+   <div class="row"><input id="hfrepo" placeholder="you/modstudio-backups" class="grow"><button class="b" onclick="hfList()">List files</button></div>
+   <div id="hffiles" style="margin-top:8px"></div>
+   <p class="muted">Best for very large games: upload the zip to a private HF dataset repo from your PC, pull it here at datacenter speed. Clicking a file under <span class="mono">backups/</span> restores that project's work (text, chat, plan, mod files, art).</p>
+  </div>
+  <div class="card"><h2>Import from a path on this machine</h2>
+   <p class="muted" style="margin-top:10px"><b>Fastest:</b> put the zip on Google Drive (sharing: anyone with the link), Dropbox or Hugging Face once, and paste the link here. The instance downloads it at datacenter speed (often 50-200 MB/s), and every new instance can reuse the same link.</p>
+   <div class="row"><input id="linkin" placeholder="https://drive.google.com/file/d/... or a Dropbox / huggingface.co link" class="grow"><button class="b p" onclick="importLink()">Download &amp; import</button></div>
+   <div class="row"><input id="pathin" placeholder="/workspace/uploads/MyGame.zip or a folder" class="grow"><button class="b" onclick="importPath()">Import</button></div>
+   <p class="muted">For files you put on the box with Jupyter upload, Vast Cloud Sync, wget or rclone.</p>
+  </div>
+ </div>
+ <div class="card"><h2>Brain</h2>
+  <div class="row"><select id="brain" onchange="setBrain(this.value)"><option value="qwen">Qwen (local, on this GPU)</option></select><span id="brainst" class="grow muted"></span></div>
+  <p class="muted" style="font-size:12px">The online brains are uncensored models only: DeepSeek V4.1 abliterated at Refuseless, or Venice's <b>private</b> (zero-retention) uncensored models. This project's prompts, code and pictures are sent there instead of staying on this machine. Keys come only from the <span class="mono">REFUSELESS_API_KEY</span> / <span class="mono">VENICE_API_KEY</span> environment variables in your Vast account. Qwen stays installed (art captions, other projects, and the switch back).</p>
+ </div>
+ <div class="card"><h2>Analysis</h2><div id="analysis" class="muted">No game imported yet.</div>
+  <div class="row" style="margin-top:10px"><select id="engine" onchange="saveSettings({engine:this.value})"></select>
+   <button class="b" onclick="job('/api/analyze',{project:P})">Re-analyze</button>
+   <button class="b" onclick="job('/api/prepare',{project:P},()=>{loadProject();studyAuto()})">Prepare (unpack / dump)</button>
+   <button class="b" onclick="job('/api/original/backup',{project:P},()=>loadProject())" title="Keep the untouched game in your private HF repo (done automatically for new uploads); a new instance restores it">Back up the original</button>
+   <button class="b" onclick="job('/api/original/restore',{project:P},()=>loadProject())" title="Bring the untouched game back from your private HF repo and Prepare it (keeps translations and mods)">Restore the original</button>
+   <div id="origstat" class="muted" style="font-size:12px;width:100%"></div>
+   <div style="width:100%;margin-top:8px"><b>Recover translations from a translated build</b> <span class="muted">— upload a game zip you exported earlier (already translated). Its English text is matched line by line to this project's original, so nothing has to be translated again. Import the clean original and Prepare first.</span>
+    <div class="row" style="margin-top:4px"><input type="file" id="recfile" accept=".zip"><button class="b" onclick="recoverTranslations()">Recover translations</button></div>
+    <div style="height:6px;background:var(--line);border-radius:3px;margin-top:4px"><div id="recbar" style="height:100%;width:0;background:var(--acc);border-radius:3px"></div></div><span id="rectext" class="muted" style="font-size:12px"></span></div>
+   <button class="b" onclick="job('/api/analyze/ai',{project:P},()=>loadProject())">AI overview &amp; mod ideas</button></div>
+  <div id="aisum" style="white-space:pre-wrap;margin-top:12px"></div>
+ </div>
+ <div class="card"><h2>Manga → RPG Maker game</h2>
+  <p class="muted">Turn a manga into an RPG Maker MZ game: its panels play as story scenes with English dialogue, fights become real battles, and losing a battle can branch into new scenes with generated images. First import <b>your own blank MZ project</b> into this project (RPG Maker MZ: File &gt; New Project, then zip that folder and use Upload &amp; import above). Then go step by step, or ask Qwen in the AI mod builder to do it (it has tools for every step).</p>
+  <div class="row"><input type="file" id="mg_file" accept=".zip,.cbz,.pdf,.7z,.rar,.cbr" class="grow"><button class="b" onclick="mgImport()">1. Import pages</button>
+   <div class="bar" style="flex:1"><i id="mg_upbar"></i></div><span id="mg_uptext" class="muted"></span></div>
+  <div class="row" style="margin-top:6px"><button class="b" onclick="job('/api/manga/read',{project:P},()=>mgLoad())">2. Read &amp; translate pages</button>
+   <button class="b" onclick="job('/api/manga/design',{project:P},()=>mgLoad())">3. Design scenes &amp; battles</button>
+   <button class="b p" onclick="job('/api/manga/build',{project:P,images:$('mg_img').checked},()=>mgLoad())">4. Build the game</button>
+   <label class="muted"><input type="checkbox" id="mg_img" checked> generate branch images</label>
+   <button class="b" onclick="mgScript()">View script</button></div>
+  <div id="mg_stat" class="muted" style="margin-top:6px"></div>
+  <div id="mg_scenes" style="margin-top:6px;max-height:320px;overflow:auto"></div>
+  <pre id="mg_script" style="display:none;max-height:420px;overflow:auto;white-space:pre-wrap"></pre>
+ </div>
+ <div class="card"><h2>Game study</h2>
+  <p class="muted">Qwen studies the whole game in depth: story and characters, the core loop, battle and progression systems, economy, maps and content, every plugin/script, UI, text and saves. It opens the real files and researches online what it can't work out (turn on "Let Qwen search the web" in the Memory tab). The report becomes part of Qwen's knowledge for every translation and mod. It runs in the background after a new game is prepared; thorough takes roughly 30-90 min.</p>
+  <div class="row"><label class="muted">Depth</label><select id="gs_depth"><option value="quick">quick</option><option value="thorough" selected>thorough</option><option value="deep">deep</option></select>
+   <button class="b p" onclick="studyStart()">Study the game</button>
+   <label class="muted" title="Start a study automatically after a new or changed game is prepared"><input type="checkbox" id="gs_auto" onchange="api('/api/study/settings',{project:P,auto:this.checked})"> study new games automatically</label>
+   <span id="gs_stat" class="muted"></span></div>
+  <div id="gs_report" style="margin-top:8px"></div>
+ </div>
+</section>
+
+<!-- TRANSLATE -->
+<section id="t-godot">
+ <div class="grid3">
+  <div>
+   <div class="card"><h2>Godot <span id="gd_ver" class="muted" style="font-size:12px"></span></h2>
+    <div id="gd_inst" class="muted">checking…</div>
+    <div class="row" style="margin-top:8px"><button class="b p" id="gd_instbtn" style="display:none" onclick="gdInstall()">Install Godot (about 120 MB, one time)</button></div>
+    <p class="muted">Godot is a free, open-source game engine. The studio runs it headless on this machine to test and export games; you don't need it on your PC unless you want to open the project in the Godot editor.</p></div>
+   <div class="card"><h2>New game</h2>
+    <div class="row"><select id="gd_kind" class="grow"></select></div>
+    <div id="gd_about" class="muted" style="margin:6px 0"></div>
+    <div class="row"><input id="gd_name" class="grow" placeholder="project name"></div>
+    <div class="row" style="margin-top:6px"><input id="gd_title" class="grow" placeholder="game title (shown on the title screen)"></div>
+    <div class="row" style="margin-top:8px"><button class="b p" onclick="gdNew()">Create game</button></div>
+    <p class="muted">Starts from a skeleton that already works and passes its auto-test. Then describe what you want in the Build tab: Qwen writes the GDScript and data, and every change is tested before it's kept.</p></div>
+  </div>
+  <div style="grid-column:span 2">
+   <div class="card" id="gd_game" style="display:none"><h2>This game <span id="gd_kindlbl" class="muted" style="font-size:12px"></span></h2>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+     <button class="b" onclick="gdCheck()" title="Import the project and let the game play itself headless; errors come back with file and line">Auto-test</button>
+     <button class="b p" onclick="gdExport(['web'],true)">▶ Build &amp; play here</button>
+     <button class="b" onclick="gdExport(['windows'])">Windows .exe</button>
+     <button class="b" onclick="gdExport(['linux'])">Linux</button>
+     <button class="b" onclick="gdExport(['project'])" title="The Godot project (open project.godot in Godot 4.7 to keep editing by hand)">Godot project</button>
+     <button class="b" onclick="tab('build')">Ask Qwen to change it →</button></div>
+    <div id="gd_check" style="margin-top:8px"></div>
+    <details style="margin-top:6px"><summary class="muted">Ideas to ask Qwen in the Build tab</summary><ul class="muted" style="margin:6px 0 0 18px">
+     <li>Add a third battle against a dragon boss with a fire breath that hits the whole party, after the cave.</li>
+     <li>Add a Thief to the party with a Steal skill, and make enemies drop gold shown on the victory screen.</li>
+     <li>Make sprites for the Hero, the Mage and the wolves with ART and use them in battle.json.</li>
+     <li>Add a shop between battles where gold buys potions; potions become an Item command in battle.</li></ul></details></div>
+   <div class="card" id="gd_playcard" style="display:none"><h2>Play <span class="muted" style="font-size:12px">(the Web build: click inside it first, then use the mouse or arrow keys + Enter)</span></h2>
+    <div style="position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden"><iframe id="gd_frame" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="fullscreen; autoplay; gamepad"></iframe></div>
+    <div class="row" style="margin-top:6px"><button class="b" onclick="gdPlay()">↻ Restart</button><button class="b" onclick="$('gd_frame').requestFullscreen()">Fullscreen</button><span class="grow"></span><span class="muted">Downloads are in the Export tab.</span></div></div>
+   <div class="card" id="gd_none"><h2>No Godot game selected</h2><p class="muted">Create a new game on the left, or pick a Godot project at the top. (Godot games are built from scratch here; other engines' games are modded in the other tabs.)</p></div>
+  </div>
+ </div>
+</section>
+<section id="t-translate">
+ <div class="grid2">
+  <div class="card"><h2>Languages &amp; style</h2>
+   <div class="row"><label class="muted">From</label><input id="src" placeholder="auto" style="width:140px">
+    <label class="muted">To</label><input id="tgt" placeholder="English" style="width:160px">
+    <label class="muted">Ren'Py lang folder</label><input id="rlang" placeholder="english" style="width:110px">
+    <button class="b" onclick="saveLang()">Save</button></div>
+   <p class="muted">Glossary (one per line: <span class="mono">source =&gt; target</span>, or <span class="mono">Name =&gt; Name</span> to keep)</p>
+   <textarea id="gloss" rows="5"></textarea>
+   <p class="muted">Lore / style notes for the model (characters, tone, honorifics, what to keep)</p>
+   <textarea id="notes" rows="5"></textarea>
+   <div class="row"><button class="b" onclick="saveLang()">Save notes &amp; glossary</button></div>
+  </div>
+  <div class="card"><h2>Run</h2>
+   <div class="row"><button class="b" onclick="job('/api/extract',{project:P},()=>loadStrings())">1. Extract text</button>
+    <button class="b p" onclick="runTranslate('translate')">2. Translate untranslated</button>
+    <label class="muted"><input type="checkbox" id="overwrite"> redo already translated</label></div>
+   <p class="muted" style="margin-top:14px">Rewrite / modify text with an instruction (works on the filtered rows, or all):</p>
+   <div class="row"><input id="instr" class="grow" placeholder="e.g. make the villain's lines more menacing; localize jokes for US audience">
+    <button class="b" onclick="runTranslate('rewrite')">Rewrite</button></div>
+   <div class="bar" style="margin-top:12px"><i id="tbar"></i></div><div id="tprog" class="muted"></div>
+   <p class="muted" style="margin-top:10px">Unity live mode (XUnity.AutoTranslator <span class="mono">Config.ini</span>):</p>
+   <div class="mono" id="xunity" style="background:#0a0c10;padding:8px;border-radius:6px;white-space:pre-wrap"></div>
+  </div>
+ </div>
+ <div class="card"><h2>Fonts &amp; fit</h2>
+  <p class="muted" id="fontstatus">Makes translated text display properly: a font with the right letters, normal punctuation, and line breaks that suit the new language (mainly Japanese/Chinese → English).</p>
+  <div class="grid2">
+   <div>
+    <div class="row"><label><input type="checkbox" id="f_enabled"> <b>Swap fonts on export</b></label></div>
+    <div class="row" style="margin-top:6px"><label class="muted" style="width:90px">Main font</label><select id="f_font" class="grow" onchange="fontPreview()"></select></div>
+    <div class="row" style="margin-top:6px"><label class="muted" style="width:90px">Fallback</label><select id="f_fallback" class="grow" title="for characters the main font doesn't have, e.g. untranslated Japanese"></select></div>
+    <div class="row" style="margin-top:6px"><label class="muted" style="width:90px">Upload font</label><input type="file" id="f_upload" accept=".ttf,.otf,.ttc" onchange="uploadFont()"></div>
+    <div class="row" style="margin-top:6px"><label class="muted" title="Multiplier: 1.0 = original size, 0.9 = 10% smaller, 1.2 = 20% bigger (0.5 to 2.0)">Size ×</label><input id="f_scale" type="number" min="0.5" max="2" step="0.05" style="width:70px" value="1.0">
+     <label class="muted">Pixel (crisp)</label><select id="f_pixel"><option>auto</option><option>on</option><option>off</option></select>
+     <label class="muted">Unity font</label><input id="f_unity" style="width:90px" value="Arial" title="XUnity OverrideFont: a font installed on the PC that plays the game"></div>
+   </div>
+   <div>
+    <div class="row"><label class="muted">Text fit</label><select id="f_fit"><option value="auto">auto (CJK → Latin)</option><option value="on">on</option><option value="off">off</option></select>
+     <label><input type="checkbox" id="f_normalize"> normal punctuation (！？「」 → !?"")</label></div>
+    <div class="row" style="margin-top:6px"><label><input type="checkbox" id="f_reflow"> reflow original line breaks</label>
+     <label class="muted">wrap at</label><input id="f_wrap" style="width:55px" value="0"><span class="muted">chars (0 = engine wraps)</span>
+     <label class="muted" title="GameMaker: wrap dialogue by the real width of each letter, so lines never run past the box. auto = as wide as the game's own Japanese dialogue lines; or a number of pixels; or off">GameMaker wrap width</label><input id="f_wrappx" style="width:60px" value="auto"><span class="muted">px</span></div>
+    <div class="row" style="margin-top:6px"><label><input type="checkbox" id="f_rpgm"> RPG Maker: word-wrap plugin (pixel-accurate)</label></div>
+    <div class="row" style="margin-top:10px"><button class="b p" onclick="saveFonts()">Save</button><button class="b" onclick="checkFonts()">Check translation vs fonts</button></div>
+   </div>
+  </div>
+  <div id="gamefonts" class="mono" style="margin-top:10px"></div>
+  <div id="fontreport" style="margin-top:8px"></div>
+  <div class="row" style="margin-top:10px"><input id="f_sample" class="grow" placeholder="Preview text (default: a translated line)" onkeydown="if(event.key==='Enter')fontPreview()"><input id="f_psize" style="width:55px" value="24"><button class="b" onclick="fontPreview()">Preview</button></div>
+  <img id="f_prev" style="margin-top:8px;max-width:100%;border-radius:6px;display:none">
+ </div>
+ <div class="card"><h2>Text</h2>
+  <div class="row"><select id="sfilter" onchange="loadStrings()"><option value="all">all</option><option value="todo">untranslated</option><option value="done">translated</option><option value="issues">issues</option></select>
+   <input id="sq" placeholder="search text / file" class="grow" onkeydown="if(event.key==='Enter')loadStrings()">
+   <button class="b" onclick="loadStrings()">Search</button><button class="b p" onclick="saveEdits()">Save edits</button>
+   <span id="scount" class="muted"></span><button class="b" onclick="page(-1)">‹</button><button class="b" onclick="page(1)">›</button></div>
+  <table><thead><tr><th>Original</th><th>Result (editable)</th><th>Context</th></tr></thead><tbody id="sbody"></tbody></table>
+ </div>
+</section>
+
+<!-- BUILD -->
+<section id="t-build">
+ <div class="grid3">
+  <div class="card"><h2>Files</h2>
+   <div class="row"><select id="fsub" onchange="loadFiles()"><option value="mod">mod (your changes)</option><option value="game">game</option><option value="work">work (dumps/decompiled)</option></select>
+    <button class="b" onclick="loadFiles()">↻</button></div>
+   <div class="row" style="margin:6px 0"><input id="fsearch" class="grow" placeholder="search all text files" onkeydown="if(event.key==='Enter')searchFiles()"></div>
+   <div class="files" id="files"></div>
+   <p class="muted">Click a file to attach it to your next message. Double-click to open it in the editor.</p>
+  </div>
+  <div>
+   <div class="card"><h2>AI mod builder</h2>
+    <div class="approvals"></div>
+    <div class="row" id="presets"></div>
+    <div id="planrun" style="display:none;margin-bottom:10px;border:1px solid var(--line);border-radius:8px;padding:10px">
+     <div class="row"><b id="bp_step" class="grow">Starting…</b><span id="plantime" class="muted mono">0:00</span></div>
+     <div style="height:8px;background:var(--panel2);border-radius:4px;margin:6px 0;overflow:hidden"><div id="bp_bar" style="height:100%;width:0;background:var(--acc);transition:width .4s"></div></div>
+     <div class="row" style="font-size:13px"><span id="bp_dot" class="dot ok"></span><span id="bp_phase" class="grow"></span><span id="bp_idle" class="muted mono"></span></div>
+     <div id="bp_detail" class="muted mono" style="font-size:11px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+     <div id="bp_warn" style="display:none;margin-top:6px;color:var(--bad);font-size:13px"></div>
+     <div class="row" style="margin-top:8px"><span class="grow"></span>
+      <button class="b" id="bp_skip" title="Stop working on this step (what it wrote is kept, marked 'review') and go on to the next" onclick="if(BUILD)api('/api/jobs/skip',{id:BUILD}).then(()=>log('Skipping this step…'))">Skip step</button>
+      <button class="b" onclick="if(BUILD)api('/api/jobs/cancel',{id:BUILD}).then(()=>log('Stopping…'))">Stop</button></div></div>
+    <div id="chatlog"></div>
+    <div id="attached" style="margin:6px 0"></div>
+    <textarea id="chatin" rows="4" placeholder="Describe what to build: a new item, a quest, a plugin, a GML change, new dialogue… Start with “test:” to run a cloud test of something (e.g. test: load the first save and lose). (Ctrl+Enter to send)"></textarea>
+    <div class="row"><button class="b p" onclick="sendChat()" title="Chat: answers and makes changes right away">Send</button>
+     <button class="b p" onclick="planIt()" title="Explores the game, then proposes a step-by-step plan for you to approve">Plan it</button>
+     <button class="b" onclick="planIt(true)" title="Change the CURRENT plan: describe what to add, remove or change in the box. Keeps the goal and the steps already done">Revise plan</button>
+     <button class="b" onclick="$('crashcard').style.display=$('crashcard').style.display==='none'?'block':'none'" title="Paste an error the modded game showed; Qwen gets the code from the call chain and fixes it">Game crashed?</button>
+     <button class="b" onclick="toggleTest()" title="Run the modded game on this machine, drive it through a scenario you describe, catch crashes and let Qwen fix them, before you play">Test in the cloud</button>
+     <button class="b" onclick="togglePlugins()" title="RPG Maker / Pixel Game Maker MV: the game's plugins, what they do, and load-order problems">Plugins</button>
+     <button class="b" onclick="toggleKG()" title="Save the version that works in game, so Qwen sees exactly what changed when something breaks later, and you can roll back">Working version</button>
+     <button class="b" onclick="reviewMod()" title="Qwen checks everything the mod changed for things that compile but crash in game (undefined values, assets written as text, data the game can't read, saving/loading) and fixes them">Review for crashes</button>
+     <label class="muted"><input type="checkbox" id="think" checked> think first</label>
+     <input type="file" id="chatimg" accept="image/*" multiple title="attach screenshots">
+     <span class="grow"></span>
+     <button class="b" onclick="job('/api/build_plugins',{project:P},()=>loadFiles())">Build C# plugins</button>
+     <button class="b" onclick="clearChat()">Clear chat</button></div>
+   </div>
+   <div class="card" id="plcard" style="display:none"><h2>Plugins</h2>
+    <p class="muted">The game's plugins in load order (later ones override earlier ones). Qwen sees this list and can read each plugin's manual with DOCS. OBFUSCATED plugins can only be used through their documented settings, notetags and commands. <b>Research online</b> finds each plugin's real documentation (author pages, wikis, forum threads about conflicts), saves it to DOCS and turns it into library rules; Qwen also does this by itself with PLUGINWEB when a plugin is unclear.</p>
+    <div class="row" style="margin-bottom:6px"><button class="b" onclick="plResearch('',false)">Research all online</button><button class="b" title="Search again, even for plugins already researched" onclick="plResearch('',true)">Re-research all</button><span class="muted" id="plwebsum"></span></div>
+    <div id="plprobs"></div><div id="pllist" style="max-height:420px;overflow:auto"></div></div>
+   <div class="card" id="kgcard" style="display:none"><h2>Last working version</h2>
+    <p class="muted">When the mod works in game (you played it on your PC), save it here. Every crash report then tells Qwen exactly what changed since it last worked, which is almost always where the bug is. You can also roll back to it.</p>
+    <div id="kgstat" class="muted" style="margin-bottom:6px"></div>
+    <div class="row"><input id="kgnote" class="grow" placeholder="optional note, e.g. translation + new title screen, tested through chapter 2">
+     <button class="b p" onclick="kgSave()">✓ This version works</button>
+     <button class="b" onclick="kgChanges()">Changes since</button>
+     <button class="b" onclick="kgRollback()">Roll back to it</button>
+     <button class="b" onclick="kgRollback(true)">Undo the rollback</button></div>
+   </div>
+   <div class="card" id="crashcard" style="display:none"><h2>Game crashed</h2>
+    <p class="muted">Paste the whole error the game showed (GameMaker's ERROR box, the RPG Maker/JS error, Ren'Py's traceback). The studio finds every piece of code in the error's call chain, both your mod's version and the game's original, and gives it to Qwen to find and fix the cause.</p>
+    <textarea id="crashtext" rows="8" class="mono" placeholder="ERROR in&#10;action number 1&#10;of Step Event0&#10;for object obj_god:&#10;..."></textarea>
+    <div class="row" style="margin-top:6px"><input id="crashwhen" class="grow" placeholder="when does it happen? e.g. as soon as the game over screen appears">
+     <button class="b p" onclick="sendCrash()">Send to Qwen</button></div>
+    <div id="crashfound" class="muted mono" style="font-size:12px;margin-top:6px"></div>
+   </div>
+   <div class="card" id="testcard" style="display:none"><h2>Test in the cloud</h2>
+    <p class="muted">The studio builds the modded game, runs the game's own .exe here (Wine, on a virtual screen) and drives it through your scenario. GameMaker games get a hidden test object that catches any crash with its full error. Crashes go to Qwen to fix, then it tests again. Screenshots appear in the chat.</p>
+    <div id="teststat" class="muted" style="margin-bottom:6px"></div>
+    <textarea id="testtext" rows="3" placeholder="e.g. Load the first save, then trigger the game over screen and wait 10 seconds"></textarea>
+    <div class="row" style="margin-top:6px"><label class="muted">Save files for the test</label><input type="file" id="testsaves" multiple onchange="uploadSaves()">
+     <span class="grow"></span><label class="muted"><input type="checkbox" id="testfix" checked> fix automatically:</label><select id="testmode" onchange="saveFixMode()"><option value="rounds">up to</option><option value="until">until it passes, max</option></select><input id="testrounds" value="3" style="width:40px" onchange="saveFixMode()"><span class="muted" id="testunit">times</span>
+     <button class="b p" onclick="runTest()">Run test</button>
+     <button class="b" onclick="rerunTest()" title="Run the last test again with the same script: no new writing step, the original game's saved result, and no re-export if nothing changed">Run the last test again</button></div>
+    <div class="row" style="margin-top:6px"><button class="b" onclick="probeScreen()" title="Runs the ORIGINAL game with each way of drawing until one shows the game (about 1-4 minutes). The result is saved for this game on this machine">Check the test screen</button>
+     <span id="probeshots" class="grow"></span></div>
+    <details id="repbox" style="margin-top:6px"><summary class="muted">Last run report <span id="repwhen"></span></summary><div id="repbody"></div></details>
+    <details id="regbox" style="margin-top:6px" ontoggle="if(this.open)regLoad()"><summary class="muted">Saved playthroughs <span id="regn"></span>: replayed after every pass so a fix can't quietly break them</summary>
+     <div class="muted" style="margin:4px 0">Each scenario that passes is saved here. After the next pass, all ticked ones are replayed; if one breaks, Qwen fixes it before you see a pass. Untick one that's outdated on purpose.</div>
+     <label class="muted"><input type="checkbox" id="regon" onchange="regSet()" checked> replay them</label>
+     <div id="reglist"></div></details>
+   </div>
+   <div class="card" id="plancard" style="display:none"><h2>Mod plan</h2>
+    <div id="plangoal" style="margin-bottom:8px"></div>
+    <div id="plansteps"></div>
+    <div id="planq" class="muted"></div>
+    <div class="row" style="margin-top:10px"><button class="b" onclick="addStep()">+ Step</button><button class="b" onclick="savePlan()">Save edits</button>
+     <label class="muted" title="When the plan's steps are built, Qwen reviews all the changes for in-game crashes and fixes them, before you test"><input type="checkbox" id="planreview" onchange="localStorage.setItem('ms_planreview',this.checked?1:0)" checked> review for crashes at the end</label>
+     <label class="muted" title="Team mode: Qwen leads a small team. The lead splits the plan into waves, 2-4 coders build the steps of a wave at the same time (each on its own files), and a reviewer checks every step against the game study and sends real problems back. Same model, no extra GPU."><input type="checkbox" id="teamon" onchange="teamSave()"> 👥 team mode,</label><select id="teamsize" onchange="teamSave()" title="coders working at the same time"><option value="2">2 coders</option><option value="3" selected>3 coders</option><option value="4">4 coders</option></select>
+     <span class="grow"></span><button class="b p" onclick="buildPlan()">Build plan</button></div>
+    <p class="muted" id="plantest"></p>
+   </div>
+   <div class="card" id="editorcard" style="display:none"><h2>Editor <span id="edpath" class="mono"></span></h2>
+    <textarea id="editor" rows="18"></textarea>
+    <div class="row"><button class="b p" onclick="saveFile()">Save (as mod file)</button><button class="b" onclick="delFile()">Delete mod file</button>
+     <button class="b" onclick="document.getElementById('editorcard').style.display='none'">Close</button></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ART -->
+<section id="t-art">
+ <div class="grid2">
+  <div class="card"><h2>Generate art</h2>
+   <div class="row" style="margin-bottom:8px"><label class="muted">Image model</label><select id="amodel" class="grow" onchange="setArtModel()"></select>
+    <button class="b" id="adl" onclick="downloadArtModel()" style="display:none">Download</button></div>
+   <p class="muted" id="amodelhint"></p>
+   <textarea id="aprompt" rows="3" placeholder="a knight in silver armor holding a lantern, front view"></textarea>
+   <div class="row"><label class="muted">Style</label><select id="astyle"><option>pixel</option><option>rpg_portrait</option><option>icon</option><option>texture</option><option>painted</option><option>none</option></select>
+    <label class="muted">Gen size</label><input id="aw" value="1024" style="width:70px">×<input id="ah" value="1024" style="width:70px">
+    <label class="muted">Count</label><input id="acount" value="2" style="width:50px"></div>
+   <div class="row" style="margin-top:6px"><label class="muted">Characters</label><input id="achars" class="grow" placeholder="trained or imported characters in the image: Lumi, Kaguya">
+    <label class="muted" title="Qwen looks at each image next to the characters' game art and the request; if something's wrong (hair colour, outfit, accessories, pose, extra fingers...) it retries with fixes and keeps the best"><input type="checkbox" id="acheck" checked onchange="localStorage.setItem('ms_acheck',this.checked?1:0)"> Qwen checks each image</label>
+    <label class="muted">tries</label><input id="atries" value="3" style="width:40px"></div>
+   <div class="row" style="margin-top:6px"><label class="muted">Output size</label><input id="aow" placeholder="w" style="width:60px">×<input id="aoh" placeholder="h" style="width:60px">
+    <label class="muted">Colors</label><input id="acol" value="0" style="width:50px">
+    <label class="muted"><input type="checkbox" id="abg"> remove background</label>
+    <label class="muted">Seed</label><input id="aseed" value="-1" style="width:80px"></div>
+   <p class="muted">Restyle existing art (img2img): path of a game image, or upload one. Encrypted RPG Maker images are handled.</p>
+   <div class="row"><input id="ainit" class="grow" placeholder="game/img/characters/Actor1.png"><input type="file" id="ainitf" accept="image/*">
+    <label class="muted">Strength</label><input id="astr" value="0.55" style="width:55px"></div>
+   <p class="muted" style="margin-top:8px">Layout reference: an original still used only for positioning (pose = where the body and limbs are; lines = silhouette and outfit shapes). The trained characters' look still comes from the LoRA. First use downloads a ~2.5 GB ControlNet.</p>
+   <div class="row"><input id="alay" class="grow" placeholder="work/sprites/spr_role14/1.png" list="alaylist"><datalist id="alaylist"></datalist>
+    <select id="alaymode"><option value="pose">pose</option><option value="lines">lines</option></select>
+    <label class="muted">strength</label><input id="alaystr" value="0.5" style="width:45px">
+    <label class="muted"><input type="checkbox" id="alayflip"> flip</label></div>
+   <div class="row" style="margin-top:10px"><button class="b p" onclick="genArt()">Generate</button><span id="artstat" class="muted"></span></div>
+  </div>
+  <div class="card"><h2>Place into the game</h2>
+   <p class="muted">Select an image below, then give where it goes: a game path (RPG Maker / Ren'Py / Unity files, added under mod/files), or <span class="mono">sprite:spr_name</span> for a GameMaker sprite (<span class="mono">sprite:spr_name#2</span> for frame 2), imported into data.win on export. In the Build tab you can also just ask Qwen to make the art.</p>
+   <div class="row"><input id="aplace" class="grow" placeholder="img/faces/NewHero.png   or   sprite:spr_goddess"><button class="b" onclick="placeArt()">Place</button></div>
+   <div id="placed" class="muted"></div>
+  </div>
+  <div class="card"><h2>Manga effects</h2>
+   <p class="muted">Add anime effects to a still: click an image in the gallery (or give a game image path), pick effects, Apply. Qwen finds the characters' heads so effects land in the right place. <b>Painted</b> (default) has the image model paint each effect into a small area around the character, in the game's own art style, and Qwen checks it came out (retrying if not); the rest of the picture stays untouched. Speech bubbles and focus lines are always crisp overlays. <b>Overlay</b> draws graphic symbols on top instead (an effects-only transparent PNG is saved too, …-layer.png).</p>
+   <div id="fxkinds" style="margin-bottom:6px"></div>
+   <div class="row"><input id="fxsrc" class="grow" placeholder="source: the selected gallery image, or a game path like img/pictures/cg01.png">
+    <input id="fxwho" placeholder="who (optional): Lumi" style="width:150px"></div>
+   <div class="row" style="margin-top:6px"><input id="fxtext" class="grow" placeholder="speech bubble text (in the game's language)">
+    <select id="fxbubble"><option>speech</option><option>shout</option><option>thought</option><option>whisper</option></select></div>
+   <div class="row" style="margin-top:6px"><label class="muted">Look</label><select id="fxstyle"><option value="manga">manga symbol</option><option value="balloon">RPG Maker balloon</option></select>
+    <label class="muted">Mode</label><select id="fxmode"><option value="auto">painted in the art style (best)</option><option value="overlay">overlay (crisp graphic)</option></select>
+    <label class="muted">Size</label><input id="fxsize" value="1" style="width:45px">
+    <span class="grow"></span><button class="b p" onclick="applyFx()">Apply</button></div>
+  </div>
+ </div>
+ <div class="card"><h2>Character library</h2>
+  <p class="muted">Training images for anime characters, shared by all your projects. Type the character's tag as anime image boards write it (e.g. <span class="mono">mona_(genshin_impact)</span>) and a name. The studio downloads solo, safe-rated images from Safebooru, skipping comics, black-and-white art, small images and near-duplicates. <b>Use in this project</b> adds them to the training images below, already labelled with the character. Remove any image that's off by clicking it.</p>
+  <div class="row"><input id="cl_tag" placeholder="tag, e.g. mona_(genshin_impact)" style="width:230px"><input id="cl_name" placeholder="name, e.g. Mona" style="width:140px">
+   <label class="muted" title="how many NEW images to add (a new set, or more for one you already have)">new images</label><input id="cl_n" value="40" style="width:50px">
+   <label class="muted" title="Qwen looks at each image and keeps only clear shots of this character (needs the model loaded; slower)"><input type="checkbox" id="cl_check"> Qwen checks each</label>
+   <button class="b p" onclick="clDownload()">Download</button></div>
+  <div class="row" style="margin-top:4px"><input id="cl_extra" placeholder="extra tags (optional): official_art, score:>=50, an artist's tag" class="grow">
+   <label class="muted">min size</label><select id="cl_min"><option value="512">512 px</option><option value="1024">1024 px</option><option value="1500">1500 px</option></select></div>
+  <p class="muted" style="margin-top:10px"><b>Or let the image model make the set</b> (most consistent: one style, varied poses, angles and expressions, each checked against the description). Uses the plain model, not this game's style, so the set works for any project. Describe the signature look so every image keeps it. Needs the image model; about 30-60 s per image.</p>
+  <div class="row"><input id="cl_look" class="grow" placeholder="signature look, e.g. witch hat, long dark purple twintails, green eyes, dark leotard with gold trim, thighhighs">
+   <label class="muted">images</label><input id="cl_gn" value="30" style="width:50px"><button class="b p" onclick="clGenerate()">Generate a training set</button></div>
+  <div id="cl_list" style="margin-top:8px"></div><div id="cl_imgs" class="gal" style="margin-top:6px"></div>
+ </div>
+ <div class="card"><h2>Imported character LoRAs</h2>
+  <p class="muted">Use a character LoRA someone already trained (Civitai, Hugging Face) instead of training one. Pick the <b>SDXL / Illustrious / NoobAI / Pony</b> version, <span class="mono">.safetensors</span> only. Give it the name you'll type in <b>Characters</b>, and copy its trigger words from the LoRA's page. It works next to the game's trained style: the style gives the art look, the LoRA gives the character. Downloads that need an account use the <span class="mono">CIVITAI_TOKEN</span> / <span class="mono">HF_TOKEN</span> Vast environment variables.</p>
+  <div class="row"><input id="il_name" placeholder="name, e.g. Kaguya" style="width:140px"><input id="il_trig" class="grow" placeholder="trigger words from the LoRA page, e.g. shinomiya kaguya">
+   <label class="muted" title="LoRA strength: 0.6-0.9 for most character LoRAs">weight</label><input id="il_w" value="0.8" style="width:45px"></div>
+  <div class="row" style="margin-top:4px"><input id="il_look" class="grow" placeholder="look tags (optional, the LoRA page's usual prompt): black hair, red eyes, folded ponytail, school uniform"></div>
+  <div class="row" style="margin-top:4px"><input id="il_url" class="grow" placeholder="https://civitai.com/models/... or a huggingface.co .safetensors link">
+   <button class="b p" onclick="ilDownload()">Download</button>
+   <span class="muted">or</span><input type="file" id="il_file" accept=".safetensors" onchange="ilUpload()" style="width:210px"></div>
+  <div class="approvals"></div>
+  <div id="il_st" class="muted" style="margin-top:4px"></div><div id="il_list" style="margin-top:8px"></div>
+ </div>
+ <div class="card"><h2>Visual library</h2>
+  <p class="muted">What Qwen has learned about drawing each character and game style, shared by all your projects: every character test (score, problems, model, LoRA, weight), the best setup so far, and notes on what worked or kept going wrong. It goes into Qwen's instructions whenever that character or style comes up. Qwen adds notes itself; you can too.</p>
+  <div class="row"><input id="vl_name" placeholder="character (or style name)" style="width:170px"><select id="vl_kind"><option value="character">character</option><option value="style">style</option></select>
+   <input id="vl_text" class="grow" placeholder="what works, e.g. weight 0.7 and 'red hair ribbon' keeps her ribbon"><button class="b" onclick="vlAdd()">Add note</button></div>
+  <div id="vl_list" style="margin-top:8px"></div>
+ </div>
+ <div class="card"><h2>Game style</h2>
+  <p class="muted">Make new art look like the game's own. <b>Style references</b> (★, up to 4) copy the look instantly. <b>Train game style</b> teaches the image model the game's exact style and its characters from the images you select (15-60 is best; give images a character name so each character is learned too; for scenes with several characters list them all, e.g. "Lumi, Aria", which teaches them together). Both apply to everything you or Qwen generate.</p>
+  <div id="gs_status" style="margin-bottom:8px"></div>
+  <div class="row"><label><input type="checkbox" id="gs_uselora" onchange="saveStyle()"> use trained style</label>
+   <label class="muted">strength</label><input id="gs_lscale" type="number" min="0.1" max="1.5" step="0.05" style="width:65px" onchange="saveStyle()">
+   <label><input type="checkbox" id="gs_userefs" onchange="saveStyle()"> use style references</label>
+   <label class="muted">strength</label><input id="gs_rscale" type="number" min="0.1" max="1.2" step="0.05" style="width:65px" onchange="saveStyle()">
+   <span class="grow"></span><button class="b" onclick="job('/api/style/test',{project:P},()=>loadGal())" title="Draws each trained character once and has Qwen score it against their game art, so you can see who needs more training images">Test characters</button>
+   <button class="b p" onclick="trainStyle()">Train game style</button></div>
+  <div class="row" style="margin-top:10px"><button class="b" onclick="job('/api/characters/find',{project:P},()=>loadChars())" title="Reads the game's files (RPG Maker actors, Ren'Py characters). For GameMaker, Qwen matches sprite names and then looks at the sprites to sort them by character">Find characters in game files</button>
+   <span id="gs_chars" class="grow"></span></div>
+  <div class="row" style="margin-top:10px"><input id="gs_filter" class="grow" placeholder="filter game images by name (e.g. cg, face, lumi)" oninput="renderCands()">
+   <button class="b" onclick="loadStyle(true)">Load game images</button>
+   <button class="b" onclick="uncheckTrain()" title="Uncheck the training images shown (all of them when the filter is empty). Character names and style references stay">Uncheck all</button><span id="gs_count" class="muted"></span></div>
+  <div id="gs_cands" class="gal" style="margin-top:10px;grid-template-columns:repeat(auto-fill,minmax(120px,1fr))"></div>
+ </div>
+ <div class="card"><h2>Gallery</h2>
+  <div class="row" style="margin-bottom:8px"><input id="gal_char" placeholder="character name (e.g. Mona), or leave empty" style="width:240px">
+   <button class="b p" onclick="galToTraining()" title="Copies the checked images into training/&lt;character&gt;/ and selects them for LoRA training, labelled with that character">Add checked to training</button>
+   <button class="b" onclick="galCheckAll(true)">Check all</button><button class="b" onclick="galCheckAll(false)">Uncheck</button><span id="gal_n" class="muted"></span></div>
+  <div class="gal" id="gal"></div></div>
+</section>
+
+<section id="t-animate">
+ <div class="grid2">
+  <div class="card"><h2>Animate between two pictures</h2>
+   <div class="row"><span id="anstatus" class="grow muted"></span><button class="b" id="andl" onclick="job('/api/anim/download',{project:P},()=>loadAnim())" style="display:none">Download animation model (~75 GB)</button></div>
+   <p class="muted">Make the start and end pictures in the Art tab with your characters (their LoRA keeps them on-model at both ends); Wan 2.2 fills in the motion between. For a small change (a blink, a raised arm), make the end picture from the start with img2img: <b>Make end from start</b> below. Leave the end empty for a seamless loop back to the start.</p>
+   <div class="row" style="align-items:flex-start;gap:10px">
+    <div class="grow"><label class="muted">Start</label><select id="anstart" class="grow" style="width:100%" onchange="anPrev()"></select><img id="anstartimg" style="max-width:100%;max-height:180px;margin-top:4px;display:none"></div>
+    <div class="grow"><label class="muted">End</label><select id="anend" class="grow" style="width:100%" onchange="anPrev()"></select><img id="anendimg" style="max-width:100%;max-height:180px;margin-top:4px;display:none"></div></div>
+   <div class="row" style="margin-top:4px"><input id="anstartpath" class="grow" placeholder="or a game image as the start: game/img/pictures/Event01.png"><button class="b" onclick="anEndFromStart()" title="Opens the Art tab with the start picture as the img2img picture: describe the change (eyes closed, arm raised...) with the same characters, then come back and pick it as the end">Make end from start</button></div>
+   <p class="muted" id="anhint"></p>
+   <textarea id="anprompt" rows="2" placeholder="she blinks slowly and her hair sways in a light breeze"></textarea>
+   <div class="row"><label class="muted">Seconds</label><input id="ansec" value="2" style="width:50px">
+    <label class="muted">Size</label><select id="ansize"><option value="small" selected>small (~480p, fast)</option><option value="hd">720p</option></select>
+    <label class="muted">Quality</label><select id="anq"><option value="fast" selected>fast (4 steps)</option><option value="best">best (40 steps)</option></select>
+    <label class="muted">Seed</label><input id="anseed" value="-1" style="width:75px"></div>
+   <div class="row" style="margin-top:6px"><label class="muted">Make</label>
+    <label class="muted"><input type="checkbox" id="anf_webm" checked> video (.webm)</label>
+    <label class="muted"><input type="checkbox" id="anf_sheet" checked> sprite sheet + frames</label>
+    <label class="muted"><input type="checkbox" id="anf_gif" checked> GIF</label>
+    <label class="muted"><input type="checkbox" id="anf_webp"> WebP</label></div>
+   <div class="row" style="margin-top:6px"><label class="muted">Sprite frames</label><input id="anframes" placeholder="auto" title="empty = 8 a second" style="width:45px">
+    <label class="muted">Frame size</label><input id="anw" placeholder="w" style="width:55px">×<input id="anh" placeholder="h" style="width:55px">
+    <label class="muted">Sheet columns</label><input id="ancols" value="0" title="0 = one row" style="width:45px">
+    <label class="muted">Colors</label><input id="ancol" value="0" style="width:45px">
+    <label class="muted"><input type="checkbox" id="anpix"> pixel</label>
+    <label class="muted" title="Automatic: on when the start picture is transparent"><select id="anbg"><option value="">background: auto</option><option value="1">remove background</option><option value="0">keep background</option></select></label></div>
+   <div class="row" style="margin-top:8px"><span class="grow muted">Qwen pauses while it animates and comes back after.</span><button class="b p" onclick="makeAnim()">Animate</button></div>
+  </div>
+  <div class="card"><h2>Queue <span class="muted" style="font-size:12px">(what Qwen asked for in the Build tab)</span></h2>
+   <p class="muted">Qwen's ANIMATE requests wait here until Qwen is idle, then all of them are made in one go (Qwen paused once) and placed where it said. Qwen is told the results at the start of its next turn.</p>
+   <div class="row"><span id="anqstate" class="grow muted"></span><button class="b" onclick="anQStart()" title="Starts the queue right away: Qwen is paused even if it's in the middle of something">Start now</button></div>
+   <div id="anqueue"></div>
+  </div>
+  <div class="card"><h2>Animations</h2>
+   <div class="row"><input id="antarget" class="grow" placeholder="place into the game: movies/Intro.webm, img/pictures/Blink.png (sheet), sprite:spr_hero (GameMaker frames)"></div>
+   <div id="anlist"></div>
+  </div>
+ </div>
+</section>
+
+<!-- MEMORY -->
+<section id="t-sound">
+ <div class="grid2">
+  <div class="card"><h2>Make sound effects</h2>
+   <div class="row"><span id="sndstatus" class="grow muted"></span><button class="b" id="snddl" onclick="job('/api/sound/download',{project:P},()=>loadSound())" style="display:none">Download sound model</button></div>
+   <p class="muted" id="sndhint"></p>
+   <textarea id="sprompt" rows="3" placeholder="old wooden door creaking open slowly, indoor"></textarea>
+   <div class="row"><label class="muted">Seconds</label><input id="ssec" value="2" style="width:55px">
+    <label class="muted">Count</label><input id="scount" value="2" style="width:45px">
+    <label class="muted"><input type="checkbox" id="sloop"> seamless loop (ambience)</label>
+    <label class="muted">Quality</label><select id="ssteps"><option value="60">fast</option><option value="100" selected>good</option><option value="200">best</option></select></div>
+   <div class="row" style="margin-top:6px"><input id="starget" class="grow" placeholder="optional: put the first one straight into the game, e.g. audio/se/Door_creak.ogg or sound:snd_door">
+    <button class="b p" onclick="genSound()">Generate</button></div>
+   <h2 style="margin-top:14px">Made sounds</h2>
+   <div id="sndlist"></div>
+  </div>
+  <div class="card"><h2>Game's sounds</h2>
+   <p class="muted">Listen to the game's own sounds; click one to use its path as the target (replacing it).</p>
+   <div class="row"><input id="sgfilter" class="grow" placeholder="filter: door, se/, snd_" oninput="renderGameSounds()"><button class="b" onclick="loadGameSounds()">Load</button></div>
+   <div id="sglist" style="max-height:540px;overflow:auto;margin-top:8px"></div>
+  </div>
+ </div>
+</section>
+<section id="t-memory">
+ <div class="card"><h2>Your habits</h2>
+  <p class="muted">Rules Qwen follows in every project, learned from what you correct (files you edit after Qwen wrote them, translations you rewrite, plan steps you change) and from things you tell it ("from now on…"). A learned rule is used once it has been seen twice. Hover a rule to see where it came from.</p>
+  <div class="row"><label><input type="checkbox" id="m_learn" onchange="memSettings()"> learn from my corrections</label>
+   <label class="muted">learn automatically after</label><input id="m_after" style="width:45px" onchange="memSettings()"><span class="muted">corrections</span>
+   <span class="grow"></span><span id="m_stats" class="muted"></span></div>
+  <div class="row" style="margin-top:8px"><button class="b p" onclick="job('/api/memory/learn',{},()=>loadMemory())">Learn now</button>
+   <button class="b" onclick="job('/api/memory/sync',{},()=>loadMemory())">Save memory to repo</button>
+   <a class="b" id="m_dl" style="text-decoration:none">Download training data</a></div>
+  <div class="row" style="margin-top:12px"><input id="m_new" class="grow" placeholder="Add a habit yourself, e.g. Comment code in English"><select id="m_scope"><option>all</option><option>code</option><option>translate</option></select><button class="b" onclick="addRule()">Add</button></div>
+  <div id="m_rules" style="margin-top:10px"></div>
+ </div>
+ <div class="grid2">
+  <div class="card"><h2>Game notes (this project)</h2>
+   <p class="muted">What Qwen has learned about how this game is built, so it doesn't have to search for it again.</p>
+   <div class="row"><input id="m_note" class="grow" placeholder="Add a note about this game"><button class="b" onclick="addNote()">Add</button></div>
+   <div id="m_notes" style="margin-top:8px"></div>
+  </div>
+  <div class="card"><h2>Waiting to learn from</h2><div id="m_pending" class="muted">Nothing yet.</div></div>
+ </div>
+ <div class="card"><h2>Building library (lessons from crashes)</h2>
+  <p class="muted">What broke a game and what's proven to work, per engine, shared by every project. Qwen saves a lesson after each crash fix; it becomes <b>confirmed</b> when a cloud test passes after the fix or you click "This version works". Qwen reads the whole library before every coding task. When a project uses DeepSeek or Venice, the online model also writes down its <b>methods</b> after each code change (marked "from DeepSeek/Venice"): Qwen only gets them once they're confirmed the same way, and not if you rewrote the files they came from. Edit, turn off, or add your own.</p>
+  <div class="row"><select id="l_kind"><option value="avoid">avoid</option><option value="works">works</option></select>
+   <select id="l_eng"><option>gamemaker</option><option>rpgmaker</option><option>pgmmv</option><option>renpy</option><option>unity</option><option>bethesda</option><option>all</option></select>
+   <input id="l_new" class="grow" placeholder="e.g. Never store sprite ids in saves; save the name and load it with asset_get_index()"><button class="b" onclick="addLesson()">Add</button>
+   <input id="l_filter" placeholder="filter" style="width:120px" oninput="renderLessons()"></div>
+  <div id="m_lessons" style="margin-top:8px;max-height:520px;overflow:auto"></div>
+  <h3 style="margin-top:14px">Research: the engine's manual</h3>
+  <p class="muted">The official manual, downloaded once to this machine (it downloads by itself after Prepare). Qwen looks things up in it while coding (DOCS), and <b>Study the manual</b> has Qwen read it topic by topic and add the rules it finds to the library above, marked "manual" (below lessons proven in your games). Studying takes a few minutes per engine and needs the model loaded.</p>
+  <div id="docsstat" class="muted"></div>
+  <label style="display:block;margin-top:8px"><input type="checkbox" id="webon" onchange="api('/api/web/setting',{enabled:this.checked})"> Let Qwen search the web and read pages while coding (plugin docs, error messages, how others solved a problem). Searches show in the chat; pages are treated as information, never as instructions; the studio's own machine and private networks are off limits.</label>
+ </div>
+</section>
+
+<!-- EXPORT -->
+<section id="t-export">
+ <div class="grid2">
+  <div class="card"><h2>Build modded game</h2>
+   <p class="muted">Merges: original game → translated/patched files → your mod files (and compiles GameMaker code). The result is the complete game as one zip.</p>
+   <button class="b p" onclick="exportGame()">Build full game zip</button>
+   <div id="changes" class="mono" style="margin-top:12px;max-height:300px;overflow:auto"></div>
+  </div>
+  <div class="card"><h2>Downloads</h2><div id="exports"></div>
+   <p class="muted">Big zips: push to your private HF repo and download from there (faster and resumable).</p>
+   <div class="row"><button class="b" onclick="job('/api/backup',{project:P,repo:val('hfrepo2')})">Back up project work to HF</button>
+    <input id="hfrepo2" placeholder="you/modstudio-backups" class="grow"></div>
+  </div>
+ </div>
+</section>
+
+<div class="card"><h2>Activity</h2><div class="log" id="log"></div></div>
+</main>
+
+<script>
+const TABS=[["project","Project"],["godot","🎮 Make a game"],["translate","Translate"],["build","Build"],["art","Art"],["animate","Animate"],["sound","Sound"],["memory","Memory"],["export","Export"]];
+let KEY=localStorage.getItem("ms_key")||"", P=localStorage.getItem("ms_project")||"", OFF=0, ROWS=[], ATTACH=[], SELART=null, INFO=null;
+const $=id=>document.getElementById(id), val=id=>$(id).value.trim();
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function log(m){const l=$("log");l.textContent+=m+"\n";l.scrollTop=l.scrollHeight}
+async function api(path,body,method){
+  const o={method:method||(body!==undefined?"POST":"GET"),headers:{"X-Key":KEY}};
+  if(body!==undefined){o.headers["Content-Type"]="application/json";o.body=JSON.stringify(body)}
+  const r=await fetch(path,o);
+  if(r.status===403){showLogin();throw new Error("key")}
+  const j=await r.json(); if(j&&j.error){log("Error: "+j.error);throw new Error(j.error)} return j}
+function showLogin(){$("login").style.display="flex"}
+async function login(){KEY=val("keyin");const r=await fetch("/api/login",{method:"POST",body:JSON.stringify({key:KEY})});
+  if(r.ok){localStorage.setItem("ms_key",KEY);document.cookie="ms_key="+encodeURIComponent(KEY)+";path=/";$("login").style.display="none";boot()}else alert("Wrong key")}
+// tabs
+$("nav").innerHTML=TABS.map(([k,l])=>`<button data-t="${k}" onclick="tab('${k}')">${l}</button>`).join("");
+function tab(k){if(k==="godot")setTimeout(()=>gdLoad(),0);document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="t-"+k));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===k));localStorage.setItem("ms_tab",k);
+  if(!P)return; if(k==="translate"){loadStrings();loadFonts()} if(k==="build"){loadFiles();loadChat();loadPlan()} if(k==="art"){loadGal();loadLayouts();clLoad();ilLoad();vlLoad();loadArtModels();loadStyle(false);loadChars();loadFxKinds()} if(k==="animate")loadAnim(); if(k==="sound")loadSound(); if(k==="memory")loadMemory(); if(k==="export")loadProject()}
+// jobs
+function plResearch(name,refresh){job('/api/docs/study_plugins',{project:P,plugin:name||null,refresh},()=>{loadPlugins()})}
+async function togglePlugins(){const c=$("plcard");if(c.style.display!=="none"){c.style.display="none";return}c.style.display="block";loadPlugins()}
+async function loadPlugins(){
+  const d=await api("/api/plugins?project="+encodeURIComponent(P));
+  $("plprobs").innerHTML=d.problems.length?`<div style="color:var(--bad);margin-bottom:6px">Load-order problems:<br>${d.problems.map(esc).join("<br>")}</div>`:"";
+  $("pllist").innerHTML=d.plugins.length?d.plugins.map(x=>`<div class="row" style="margin-bottom:3px;${x.on?"":"opacity:.5"}"><span class="mono" style="width:30px">${x.order}</span><b style="min-width:220px">${esc(x.name)}</b>
+   <span class="grow muted">${esc((x.description||"").slice(0,120))}</span>${x.family?`<span class="chip">${esc(x.family)}</span>`:""}${x.obfuscated?'<span class="chip" style="border-color:var(--acc)">obfuscated</span>':""}${x.added_by_mod?'<span class="chip" style="border-color:var(--ok)">mod</span>':""}${x.missing?'<span class="chip" style="border-color:var(--bad)">file missing</span>':""}${x.web?`<span class="chip" style="border-color:var(--ok)" title="web pages saved to DOCS">web ${x.web}</span>`:""}${x.on&&!x.missing&&!x.added_by_mod?`<button class="b" style="padding:1px 6px" title="Research this plugin online and study it" onclick="plResearch('${esc(x.name)}',true)">research</button>`:""}<span class="muted mono">${x.on?"ON":"off"}</span></div>`).join(""):'<span class="muted">No plugins (or not an RPG Maker game).</span>'
+  const nw=d.plugins.filter(x=>x.web).length;$("plwebsum").textContent=d.plugins.length?` ${nw}/${d.plugins.length} researched online`:""}
+let KG=null;
+function showKG(){$("kgstat").innerHTML=KG?`Saved working version: ${esc(KG.at)}${KG.note?" ("+esc(KG.note)+")":""}, ${KG.files} mod files.`:
+  '<span style="color:var(--acc)">No working version saved yet.</span>'}
+function toggleKG(){const c=$("kgcard");c.style.display=c.style.display==="none"?"block":"none";showKG()}
+async function kgSave(){if(KG&&!confirm("Replace the saved working version ("+KG.at+") with the mod as it is now?"))return;
+  const r=await api("/api/known_good/save",{project:P,note:$("kgnote").value});if(r&&r.info){KG=r.info;showKG();log("Saved as the last working version.")}}
+async function kgChanges(){const r=await api("/api/known_good/changes?project="+encodeURIComponent(P));
+  if(!KG){alert("No working version saved yet.");return}
+  const m=addMsg("Working version","sys");m.querySelector("pre").remove();m.insertAdjacentHTML("beforeend",`<div><b>Changes since the last working version:</b> ${esc(r.summary||"none")}</div>`+(r.text?`<pre class="mono" style="white-space:pre-wrap;max-height:400px;overflow:auto">${esc(r.text)}</pre>`:""));$("chatlog").scrollTop=1e9}
+async function kgRollback(undo){if(!confirm(undo?"Put the mod back to how it was before the rollback?":"Replace the current mod with the last working version? (The current one is kept, so you can undo.)"))return;
+  const r=await api("/api/known_good/rollback",{project:P,undo:!!undo});if(r&&r.ok){log(undo?"Rollback undone.":"Rolled back. Export again to play it.");if(typeof loadProject==="function")loadProject()}}
+// --- always-visible progress for every background job ------------------------------------------------------------
+function fmtDur(s){s=Math.max(0,Math.round(s));return s<60?s+"s":Math.floor(s/60)+"m "+String(s%60).padStart(2,"0")+"s"}
+async function pollJobs(){let js=[];try{js=await api("/api/jobs/running")}catch(e){}
+  const box=$("jobpanel");if(!box)return;
+  const rows=js.filter(j=>!(j.kind==="plan_build"||j.kind==="qwen")||!$("planrun")||$("planrun").style.display==="none");
+  if(!rows.length){box.style.display="none";box.innerHTML="";return}
+  box.style.display="block";
+  box.innerHTML=rows.map(j=>{const pr=(j.progress&&j.progress[1])?j.progress:((j.auto&&j.auto[1])?j.auto:null);
+    const pc=pr?Math.min(100,100*pr[0]/pr[1]):null;const el=(j.done?(j.ended||j.now):j.now)-j.started;const idle=j.now-(j.last_log||j.started);
+    const last=(j.log&&j.log[0]||"").replace(/^\d\d:\d\d:\d\d /,"");
+    const st=j.done?(j.error?'<span style="color:var(--bad)">failed</span>':'<span style="color:var(--ok)">done</span>'):"";
+    return `<div class="card" style="margin:6px 0;padding:8px 10px;box-shadow:0 2px 10px rgba(0,0,0,.25)">
+     <div class="row" style="gap:6px"><b class="grow">${esc(j.label||j.kind)}</b><span class="muted mono" style="font-size:11px">${pr?pr[0]+" / "+pr[1]+" · ":""}${fmtDur(el)}</span> ${st}
+      ${j.done?"":`<button class="b" style="padding:1px 7px" title="Ask it to stop (some steps finish their current part first)" onclick="api('/api/jobs/cancel',{id:'${j.id}'})">Stop</button>`}</div>
+     <div style="height:6px;background:var(--line);border-radius:3px;margin:6px 0;overflow:hidden"><div style="height:100%;background:var(--acc);border-radius:3px;${pc===null?(j.done?"width:100%":"width:30%;animation:msind 1.4s ease-in-out infinite"):"width:"+pc+"%"}"></div></div>
+     <div class="muted" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(last)}">${esc(last||"starting…")}</div>
+     ${!j.done&&idle>180?`<div style="font-size:12px;color:var(--acc)">no new output for ${fmtDur(idle)}: downloads and model loading can be quiet; if it stays like this, Stop and check the log.</div>`:""}
+    </div>`}).join("")}
+setInterval(pollJobs,2500);
+let PROPS_SIG="";
+async function pollProposals(){try{const d=await api("/api/charlora/proposals");const sig=JSON.stringify(d.proposals.map(p=>p.id));if(sig===PROPS_SIG)return;PROPS_SIG=sig;
+  const html=d.proposals.map(p=>`<div style="border:1px solid var(--acc);border-radius:8px;padding:10px;margin:6px 0;display:flex;gap:10px;align-items:flex-start">
+   <img src="/api/charlora/preview?id=${p.id}&key=${encodeURIComponent(KEY)}" style="width:96px;border-radius:6px" onerror="this.style.display='none'">
+   <div style="flex:1;min-width:0;overflow-wrap:anywhere"><b>Qwen wants to import a LoRA for ${esc(p.name)}</b> <span class="muted">(${esc(p.project)})</span><br>
+    ${esc(p.title||"")} ${p.base?`<span class="muted">· ${esc(p.base)}</span>`:""} ${p.file_mb?`<span class="muted">· ${p.file_mb} MB</span>`:""}<br>
+    <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--acc)">${esc(p.url)}</a><br>
+    <span class="muted">triggers: ${esc(p.triggers||"-")} · weight ${p.weight}</span>${p.why?`<br><i>${esc(p.why)}</i>`:""}
+    <div class="row" style="margin-top:6px"><button class="b p" onclick="decideProp('${p.id}',true)">Approve download</button><button class="b" onclick="decideProp('${p.id}',false)">Reject</button>
+     <input id="pn_${p.id}" class="grow" placeholder="note for Qwen (optional, e.g. wrong outfit, try another)"></div></div></div>`).join("");
+  document.querySelectorAll(".approvals").forEach(el=>el.innerHTML=html)}catch(e){}}
+async function decideProp(id,approve){const n=($("pn_"+id)||{}).value||"";await api("/api/charlora/decide",{id,approve,note:n});PROPS_SIG="";pollProposals();setTimeout(ilLoad,3000)}
+setInterval(pollProposals,5000);
+async function vlLoad(){try{const d=await api("/api/vislib/list");$("vl_list").innerHTML=d.records.length?d.records.map(r=>`<details style="margin-bottom:6px"><summary><b>${esc(r.name)}</b> <span class="muted">${r.kind} · ${r.tests.length} tests · ${r.notes.length} notes${r.best?` · best ${r.best.score}/10 (${esc((r.best.setup||{}).lora||"")})`:""}</span></summary>
+   ${r.tests.slice(-6).reverse().map(t=>`<div class="muted" style="font-size:12px">${esc(t.date)} ${esc(t.project)}: <b>${t.score??"?"}</b>/10 ${esc((t.setup||{}).model||"")} ${esc((t.setup||{}).lora||"")}${(t.setup||{}).weight?" w"+t.setup.weight:""}${t.problems.length?" — "+esc(t.problems.join("; ")):""}</div>`).join("")}
+   ${r.notes.map((n,i)=>`<div class="row" style="font-size:13px"><span class="grow" style="overflow-wrap:anywhere">${esc(n.text)} <span class="muted">(${esc(n.source)}${n.project?", "+esc(n.project):""}, ${esc(n.date)})</span></span><button class="b" onclick="vlDel(decodeURIComponent('${encodeURIComponent(r.name).replace(/'/g,"%27")}'),'${r.kind}',${i})">✕</button></div>`).join("")}</details>`).join(""):'<p class="muted">Empty so far: it fills as characters are tested and Qwen learns.</p>'}catch(e){}}
+async function vlAdd(){const name=val("vl_name").trim(),text=val("vl_text").trim();if(!name||!text)return;await api("/api/vislib/note",{name,text,kind:$("vl_kind").value,project:P||""});$("vl_text").value="";vlLoad()}
+async function vlDel(name,kind,index){await api("/api/vislib/delete",{name,kind,index});vlLoad()}
+// job status: a failed job carries "error" in its status, which is data here, not a failed request
+async function jobInfo(id){const r=await fetch("/api/jobs?id="+encodeURIComponent(id),{headers:{"X-Key":KEY}});
+  if(!r.ok)throw new Error("HTTP "+r.status);return await r.json()}
+async function job(path,body,done){if(!P&&body&&"project"in body){alert("Create or pick a project first");return}
+  const {job:id}=await api(path,body);let seen=0;
+  const t=setInterval(async()=>{let j;try{j=await jobInfo(id)}catch(e){return}
+    const fresh=Math.min(j.n-seen,j.log.length);if(fresh>0)j.log.slice(-fresh).forEach(log);seen=j.n;
+    if(j.progress&&j.progress[1]){const pc=100*j.progress[0]/j.progress[1];$("tbar").style.width=pc+"%";$("tprog").textContent=`${j.progress[0]} / ${j.progress[1]} unique lines`}
+    if(j.done){clearInterval(t);if(j.error)log("✗ "+j.kind+" failed: "+j.error);else{log("✓ "+j.kind+" done");done&&done(j.result)}}},1200)}
+// --- Godot game builder ---
+let GD=null;
+async function gdLoad(){try{GD=await api("/api/godot/status"+(P?"?project="+encodeURIComponent(P):""));}catch(e){return}
+  $("gd_ver").textContent=GD.version;
+  $("gd_inst").innerHTML=GD.ready?'<span class="dot ok"></span>installed, ready to test and export':(GD.editor?'Godot is installed but its export templates are missing.':'Not installed on this machine yet.');
+  $("gd_instbtn").style.display=GD.ready?"none":"";
+  if(!$("gd_kind").options.length){$("gd_kind").innerHTML=GD.kinds.map(k=>`<option value="${k.kind}">${esc(k.label)}</option>`).join("");gdAbout()}
+  const on=!!(P&&GD.is_godot);$("gd_game").style.display=on?"":"none";$("gd_none").style.display=on?"none":"";
+  $("gd_playcard").style.display=on&&GD.web?"":"none";
+  if(on){$("gd_kindlbl").textContent=(GD.kinds.find(k=>k.kind===GD.kind)||{}).label||"";gdShowCheck(GD.last_check);
+    if(GD.web&&$("gd_frame").dataset.p!==P)gdPlay()}
+  else if($("gd_frame").dataset.p){$("gd_frame").src="about:blank";$("gd_frame").dataset.p=""}}
+function gdAbout(){const k=(GD&&GD.kinds||[]).find(k=>k.kind===val("gd_kind"));$("gd_about").textContent=k?k.about:""}
+$("gd_kind").onchange=gdAbout;
+function gdShowCheck(r){if(!r){$("gd_check").innerHTML='<span class="muted">Not tested yet.</span>';return}
+  const when=new Date(r.time*1000).toLocaleString();
+  $("gd_check").innerHTML=`<div><span class="dot ${r.ok?"ok":""}"></span><b>${r.ok?"Auto-test passed":"Auto-test found problems"}</b> <span class="muted">${esc(when)} · ${r.seconds}s</span></div>`+
+   (r.problems.length?`<pre class="mono" style="white-space:pre-wrap;font-size:12px;color:var(--bad)">${esc(r.problems.join("\n"))}</pre>`:"")+
+   (r.markers.length?`<details><summary class="muted">Checkpoints (${r.markers.length})</summary><pre class="mono" style="white-space:pre-wrap;font-size:12px">${esc(r.markers.join("\n"))}</pre></details>`:"")}
+function gdInstall(){job("/api/godot/install",{},()=>gdLoad())}
+async function gdNew(){const n=val("gd_name");if(!n){alert("Give the project a name");return}
+  if(GD&&!GD.ready&&!confirm("Godot isn't installed yet. Create the game anyway (install it before testing)?"))return;
+  const r=await api("/api/godot/new",{name:n,kind:val("gd_kind"),title:val("gd_title")});
+  P=r.name;localStorage.setItem("ms_project",P);await loadProjects();log("Created the Godot game "+P+". Build & play it, or ask Qwen for changes in the Build tab.");gdLoad()}
+function gdCheck(){if(!P)return;$("gd_check").innerHTML='<span class="muted">testing… (import, script check, auto-play)</span>';
+  job("/api/godot/check",{project:P},()=>gdLoad())}
+function gdExport(t,play){if(!P)return;job("/api/godot/export",{project:P,targets:t},r=>{loadProject();gdLoad().then(()=>{if(play){$("gd_playcard").style.display="";gdPlay();$("gd_playcard").scrollIntoView({behavior:"smooth"})}});
+  if(r&&r.files)log("Made: "+r.files.join(", ")+" (Export tab → Downloads)")})}
+function gdPlay(){if(!P)return;document.cookie="ms_key="+encodeURIComponent(KEY)+";path=/";
+  $("gd_frame").dataset.p=P;$("gd_frame").src="/api/godot_web/"+encodeURIComponent(P)+"/index.html?t="+Date.now()}
+// status
+async function status(){try{const s=await api("/api/status"+(P?"?project="+encodeURIComponent(P):""));INFO=s;
+  const bs=$("brain");if(bs&&s.brains&&bs.options.length<2)bs.innerHTML='<option value="qwen">Qwen (local, on this GPU)</option>'+s.brains.map(b=>`<optgroup label="${esc(b.provider)} (online)${b.key_set?"":" — "+esc(b.key_env)+" not set"}">`+Object.entries(b.models).map(([k,v])=>`<option value="${b.kind}:${k}">${esc(v)}</option>`).join("")+"</optgroup>").join("");
+  if(bs&&s.llm){const kb=(s.brains||[]).find(b=>b.kind===s.llm.brain);$("brainst").textContent=kb?(s.llm.ok?"connected":(kb.key_set?"not reachable: "+(s.llm.error||""):kb.key_env+" isn't set on this instance")):""}
+  $("status").innerHTML=`<span class="dot ${s.llm.ok?"ok":""}"></span>${s.llm.brain&&s.llm.brain!=="qwen"?esc((s.brains||[]).find(b=>b.kind===s.llm.brain)?.provider||"online"):"model"} ${s.llm.ok?esc(s.model):(s.llm.brain&&s.llm.brain!=="qwen"?"not connected":"loading…")} &nbsp; <span class="dot ${s.art.available?"ok":""}"></span>art ${s.art.available?"ready":"n/a"}`;
+  $("engine").innerHTML='<option value="">engine…</option>'+s.engines.map(e=>`<option value="${e.name}">${esc(e.label)}</option>`).join("");
+  if(s.hf_repo){$("hfrepo").value=$("hfrepo").value||s.hf_repo;$("hfrepo2").value=$("hfrepo2").value||s.hf_repo}}catch(e){}}
+// projects
+async function loadProjects(){const ps=await api("/api/projects");
+  $("proj").innerHTML='<option value="">— project —</option>'+ps.map(p=>`<option ${p.name===P?"selected":""}>${esc(p.name)}</option>`).join("");
+  if(P&&!ps.find(p=>p.name===P))P="";if(P)loadProject()}
+async function newProject(){const n=val("newname");if(!n)return;const r=await api("/api/projects",{name:n});P=r.name;localStorage.setItem("ms_project",P);loadProjects()}
+function selectProject(n){P=n;localStorage.setItem("ms_project",P);OFF=0;if(P)loadProject();tab(localStorage.getItem("ms_tab")||"project")}
+async function mgLoad(){if(!P)return;try{const d=await api("/api/manga/status?project="+encodeURIComponent(P));
+  $("mg_stat").innerHTML=`${d.mz_project?"✓ blank MZ project imported":"<b>No MZ project yet</b>: import your blank MZ project first"} · ${d.pages} pages, ${d.panels} panels · ${d.read}/${d.pages} read`+
+   (d.design?` · ${d.design.scenes} scenes, ${d.design.battles} battles, ${d.design.branches} branches`:"")+(d.built?` · built ${esc(d.built.built)}`:"")+(d.running?" · <b>working…</b>":"")+
+   ((d.cast.cast||[]).length?`<br>Cast: ${d.cast.cast.slice(0,15).map(c=>esc(c.en)).join(", ")}`:"");
+  $("mg_scenes").innerHTML=d.scenes.length?`<table style="width:100%;font-size:13px">${d.scenes.map(x=>`<tr><td class="mono">${esc(x.id)}</td><td>${esc(x.title)}</td><td class="muted">${x.panels} panels</td><td>${x.battle?"⚔ "+esc(x.battle):""}</td><td class="muted">${x.lose?"lose → "+esc(x.lose):""}</td></tr>`).join("")}</table>`:""}catch(e){}}
+async function mgImport(){const f=$("mg_file").files[0];if(!f||!P){alert("Pick a project and the manga file");return}
+  if(!await uploadChunked(f,"mg_upbar","mg_uptext"))return;job("/api/manga/import",{project:P,file:f.name},()=>mgLoad())}
+async function mgScript(){const el=$("mg_script");if(el.style.display==="block"){el.style.display="none";return}
+  const d=await api("/api/manga/script?project="+encodeURIComponent(P));el.textContent=d.text||"(no pages read yet)";el.style.display="block"}
+async function loadStudy(){if(!P)return;try{const d=await api("/api/study/get?project="+encodeURIComponent(P));const st=d.study||{};
+  $("gs_auto").checked=d.auto;if(st.depth)$("gs_depth").value=st.depth;
+  $("gs_stat").textContent=d.running?"studying now (see the log) ...":st.created?`${st.partial?"partial study":"studied"} ${st.created}, ${st.depth}, ${st.minutes} min${d.changed?" · the game's files changed since; click Study the game to redo it":""}`:"not studied yet";
+  const secs=Object.entries(st.sections||{});
+  $("gs_report").innerHTML=(st.brief?`<details open><summary><b>Brief</b> (Qwen reads this every turn)</summary><div style="white-space:pre-wrap;margin:6px 0">${esc(st.brief)}</div></details>`:"")+
+   secs.map(([k,v])=>`<details><summary>${esc((v.match(/^##\s*(.+)/m)||[,k])[1])}</summary><div style="white-space:pre-wrap;margin:6px 0;overflow-wrap:anywhere">${esc(v.replace(/^##\s*.+\n?/,""))}</div></details>`).join("");
+  if(d.running&&!STUDY_WATCH){STUDY_WATCH=setInterval(async()=>{const x=await api("/api/study/get?project="+encodeURIComponent(P));if(!x.running){clearInterval(STUDY_WATCH);STUDY_WATCH=null;loadStudy()}},20000)}}catch(e){}}
+let STUDY_WATCH=null;
+function studyStart(){job("/api/study/start",{project:P,depth:$("gs_depth").value},()=>loadStudy());setTimeout(loadStudy,1500)}
+async function studyAuto(){if(!P)return;const d=await api("/api/study/auto",{project:P});
+  if(d.job){log("Starting the game study in the background (Project tab → Game study)");job("/api/study/start",{project:P},()=>loadStudy());setTimeout(loadStudy,1500)}}
+function reportHtml(r){if(!r)return'<div class="muted">No test run yet.</div>';
+  const li=(arr)=>arr.map(x=>"<li>"+esc(x)+"</li>").join("");
+  const shot=f=>`<a href="/api/playtest/shot?project=${encodeURIComponent(P)}&set=report_shots&f=${encodeURIComponent(f)}&key=${encodeURIComponent(KEY)}" target="_blank"><img src="/api/playtest/shot?project=${encodeURIComponent(P)}&set=report_shots&f=${encodeURIComponent(f)}&key=${encodeURIComponent(KEY)}" style="max-width:200px;margin:3px;border-radius:4px;border:1px solid var(--line)"></a>`;
+  return `<div style="border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0">
+   <b style="color:${r.passed?"var(--ok)":"var(--bad)"}">${r.passed?"✓ Passed":"✗ Not passed"}</b> <span class="muted">· ${esc(r.scenario||"")} · ${esc(r.started)} → ${esc(r.ended)} (${r.minutes} min)</span>
+   <div style="margin:4px 0">${esc(r.result||"")}</div>
+   <div class="muted">${r.tests} test run(s) · ${r.fixes} fix round(s)${r.replays_ok?" · "+r.replays_ok+" earlier playthrough(s) still work":""}</div>
+   ${r.visual?`<div style="margin-top:4px">${esc(r.visual)}</div>`:""}
+   ${r.changed&&r.changed.length?`<div style="margin-top:4px"><b>Files changed</b> (${r.changed.length}): <span class="mono">${esc(r.changed.slice(0,12).join(", "))}${r.changed.length>12?" …":""}</span></div>`:""}
+   ${r.undone.length?`<div style="margin-top:4px"><b>Fixes undone</b> (they made it worse):<ul>${li(r.undone)}</ul></div>`:""}
+   ${r.replays_broke.length?`<div style="margin-top:4px"><b>Earlier playthroughs that broke along the way:</b><ul>${li(r.replays_broke)}</ul></div>`:""}
+   ${r.escalations.length?`<div style="margin-top:4px"><b>Escalations:</b><ul>${li(r.escalations.slice(-6))}</ul></div>`:""}
+   ${r.lessons.length?`<div style="margin-top:4px"><b>Learned</b> (saved to the coding library):<ul>${li(r.lessons)}</ul></div>`:""}
+   ${r.shots.length?`<div style="margin-top:4px"><b>Final screenshots</b> (${esc(r.shots_status)}):<br>${r.shots.map(shot).join("")}</div>`:""}</div>`}
+async function repLoad(){if(!P)return;try{const d=await api("/api/test/report?project="+encodeURIComponent(P));
+  $("repbody").innerHTML=reportHtml(d.report);$("repwhen").textContent=d.report?"("+(d.report.passed?"passed":"not passed")+", "+d.report.ended+")":""}catch(e){}}
+async function teamLoad(){if(!P)return;try{const d=await api("/api/team?project="+encodeURIComponent(P));$("teamon").checked=d.on;$("teamsize").value=String(d.size)}catch(e){}}
+async function teamSave(){if(P)await api("/api/team",{project:P,on:$("teamon").checked,size:+$("teamsize").value})}
+async function regLoad(){if(!P)return;try{const d=await api("/api/regress?project="+encodeURIComponent(P));
+  $("regon").checked=d.on;$("regn").textContent=d.cases.length?"("+d.cases.length+")":"";
+  $("reglist").innerHTML=d.cases.length?d.cases.slice().reverse().map(c=>`<div class="row" style="gap:6px;margin:3px 0"><input type="checkbox" ${c.on?"checked":""} onchange="regCase('${c.id}',this.checked)">
+   <span class="grow">${esc(c.scenario||"(no description)")} <span class="muted mono">· ${c.marks.length} checkpoint(s) · passed ${esc(c.passed)}</span></span>
+   <button class="b" onclick="regDel('${c.id}')" title="Forget this playthrough">✕</button></div>`).join(""):'<div class="muted">None yet: the first passing test is saved here.</div>'}catch(e){}}
+async function regSet(){await api("/api/regress",{project:P,on:$("regon").checked})}
+async function regCase(id,on){await api("/api/regress",{project:P,id,case_on:on});regLoad()}
+async function regDel(id){await api("/api/regress",{project:P,id,delete:true});regLoad()}
+function fixOpts(){const until=$("testmode").value==="until";const n=+val("testrounds")||(until?3:3);
+  return until?{auto_fix:$("testfix").checked,until_fixed:true,hours:n}:{auto_fix:$("testfix").checked,until_fixed:false,rounds:n}}
+async function saveFixMode(){const until=$("testmode").value==="until";$("testunit").textContent=until?"hours":"times";
+  if(P)await api("/api/fixmode",{project:P,until,n:+val("testrounds")||3})}
+async function loadFixMode(){try{const d=await api("/api/fixmode?project="+encodeURIComponent(P));$("testmode").value=d.until?"until":"rounds";
+  $("testrounds").value=d.until?d.hours:d.rounds;$("testunit").textContent=d.until?"hours":"times"}catch(e){}}
+async function loadProject(){if(!P)return;gdLoad();loadStudy();mgLoad();loadFixMode();regLoad();repLoad();teamLoad();const d=await api("/api/project?name="+encodeURIComponent(P));const s=d.settings,a=d.analysis;
+  if($("brain")){const bv=s.llm&&s.llm!=="qwen"?s.llm+":"+(s.llm_model||""):"qwen";if(![...$("brain").options].some(o=>o.value===bv))await status();$("brain").value=[...$("brain").options].some(o=>o.value===bv)?bv:(s.llm&&s.llm!=="qwen"?([...$("brain").options].find(o=>o.value.startsWith(s.llm+":"))||{}).value:"qwen")}
+  $("engine").value=s.engine||"";$("src").value=s.source||"";$("tgt").value=s.target||"";$("rlang").value=s.renpy_lang||"";$("notes").value=s.notes||"";
+  $("gloss").value=Object.entries(s.glossary||{}).map(([k,v])=>k+" => "+v).join("\n");
+  const base=d.xunity_base||"http://<instance IP>:<port mapped to 7862>"; $("xunity").textContent=`[Service]\nEndpoint=CustomTranslate\n\n[Custom]\nUrl=${base}${d.xunity_path}`+(d.xunity_base?"":`\n\n(Vast instance card → IP & port info → the line for 7862/tcp)`);
+  if(a){$("analysis").innerHTML=`<div class="kv"><div>Engine</div><div>${a.engines.length?esc(a.engines[0].label):"unknown"} ${a.engines.length>1?'<span class="muted">(also: '+a.engines.slice(1).map(e=>esc(e.label)).join(", ")+")</span>":""}</div>
+   <div>Hints</div><div>${esc(a.hints.join(" · ")||"—")}</div><div>Files</div><div>${a.files.toLocaleString()} (${(a.bytes/1e9).toFixed(2)} GB)</div>
+   <div>Text entries</div><div>${a.text_entries??"—"} ${a.text_error?'<span style="color:var(--acc)">'+esc(a.text_error)+"</span>":""}</div>
+   <div>Code files / art files</div><div>${a.code_files} / ${a.art_files}</div><div>Top folders</div><div class="mono">${esc(a.folders.join("  "))}</div>
+   <div>Largest types</div><div class="mono">${a.top_types.slice(0,8).map(t=>`${t.ext} ${t.count}× ${(t.bytes/1e6).toFixed(0)}MB`).join(" · ")}</div>
+   <div>Engine notes</div><div>${esc(a.engine_notes)}</div>${a.encryption?`<div>Encrypted assets</div><div>${a.encryption.images} images, ${a.encryption.audio} audio · key: ${a.encryption.ok?esc(a.encryption.key_source):'<b style="color:var(--bad)">not found</b>'}${a.encryption.note?' · '+esc(a.encryption.note):''}${a.encryption.ok?' <button class="b" onclick="decryptedAssets()">Download decrypted assets</button>':''}</div>`:""}${(a.unpacked||[]).length?`<div>Unpacked</div><div>${a.unpacked.map(u=>esc(u.exe)+' ('+esc(u.kind)+', '+u.files+' files'+(u.replaced_exe?', exe replaced with a plain one':'')+')').join('; ')}</div>`:""}<div>Text progress</div><div>${d.strings.done} / ${d.strings.total} translated</div></div>`;
+   $("aisum").textContent=a.ai_summary||""}else $("analysis").textContent="No game imported yet.";
+  KG=d.known_good||null;showKG();
+  const ob=s.original_backup;$("origstat").innerHTML=ob?`Original game backed up (${(ob.size/1e9).toFixed(2)} GB, ${esc(ob.at)}): new instances restore it automatically.`:
+    '<span style="color:var(--acc)">The original game isn\'t backed up yet: a new instance won\'t have it. Click "Back up the original" once.</span>';
+  const c=d.changes;$("changes").innerHTML=`<b>Patched by translation (${c.patched.length})</b>\n${esc(c.patched.slice(0,200).join("\n"))}\n\n<b>Added/replaced mod files (${c.added.length})</b>\n${esc(c.added.slice(0,200).join("\n"))}\n\n<b>JSON data patches (${c.json_patches.length})</b>\n${esc(c.json_patches.join("\n"))}\n\n<b>GameMaker sprites (${(c.sprites||[]).length})</b>\n${esc((c.sprites||[]).join("\n"))}\n\n<b>GML code entries (${c.gml.length})</b>\n${esc(c.gml.join("\n"))}`.replace(/\n/g,"<br>");
+  $("exports").innerHTML=d.exports.map(f=>`<div class="row" style="margin-bottom:6px"><a class="mono grow" href="/api/download?project=${encodeURIComponent(P)}&file=${encodeURIComponent(f)}&key=${encodeURIComponent(KEY)}">${esc(f)}</a>
+   <button class="b" onclick="job('/api/hf/push',{project:P,file:'${f}',repo:val('hfrepo2')})">Push to HF</button></div>`).join("")||'<span class="muted">No exports yet.</span>'}
+async function setBrain(v){const [kind,model]=v.split(/:(.*)/s);const prov=((INFO.brains||[]).find(b=>b.kind===kind)||{}).provider||kind;
+  if(v!=="qwen"&&!confirm(`Use ${prov} online for this project? Its prompts, code and pictures go to ${prov} instead of staying on this machine.`)){loadProject();return}
+  await saveSettings(v==="qwen"?{llm:"qwen"}:{llm:kind,llm_model:model});status()}
+async function saveSettings(o){await api("/api/project/settings",Object.assign({name:P},o));log("Saved");loadProject()}
+function saveLang(){const g={};val("gloss").split("\n").forEach(l=>{const [a,b]=l.split("=>");if(a&&a.trim())g[a.trim()]=(b||a).trim()});
+  saveSettings({source:val("src"),target:val("tgt")||"English",renpy_lang:val("rlang"),notes:$("notes").value,glossary:g})}
+// upload (chunked + resumable)
+async function uploadChunked(f,bar,txt){const CH=8*1024*1024,WORKERS=6,n=Math.ceil(f.size/CH)||1;
+  const q=x=>`project=${encodeURIComponent(P)}&file=${encodeURIComponent(f.name)}`+x;
+  let {size}=await api("/api/upload/status?"+q(""));let todo=[];
+  if(size>0&&size<=f.size){                    // resume: send only chunks that are missing or differ
+    log("Comparing with what's already on the server…");
+    const d=await api("/api/upload/checksums?"+q(`&chunk=${CH}`));
+    for(let i=0;i<n;i++){if(i>=d.crc.length){todo.push(i);continue}
+      const c=crc32(new Uint8Array(await f.slice(i*CH,Math.min((i+1)*CH,f.size)).arrayBuffer()));if(c!==d.crc[i])todo.push(i);
+      if(i%16===0)$(txt).textContent=`comparing ${i}/${n} chunks`}
+    if(todo.length)log(`Resuming: ${todo.length} of ${n} chunks still to send (${((n-todo.length)*CH/1e9).toFixed(2)} GB already there)`)}
+  else{if(size>f.size)await api("/api/upload/reset",{project:P,file:f.name});todo=[...Array(n).keys()]}
+  const total=todo.length;let done=0,sent=0,failed=false;const t0=Date.now();
+  async function worker(){while(todo.length&&!failed){const i=todo.shift(),off=i*CH,chunk=f.slice(off,Math.min(off+CH,f.size));let ok=false;
+    for(let tries=0;tries<5&&!ok;tries++){try{const r=await fetch(`/api/upload?${q("&offset="+off)}`,{method:"PUT",headers:{"X-Key":KEY},body:chunk});
+      if(!r.ok){let m="HTTP "+r.status;try{m=(await r.json()).error||m}catch(_){}
+        if(r.status===403||r.status===400){log("Upload refused: "+m);if(r.status===403)showLogin();failed=true;return}throw new Error(m)}ok=true}
+      catch(e){await new Promise(r=>setTimeout(r,2000*(tries+1)))}}
+    if(!ok){failed=true;return}
+    done++;sent+=chunk.size;$(bar).style.width=(100*done/total)+"%";const mbps=sent/1e6/((Date.now()-t0)/1000);
+    $(txt).textContent=`${(sent/1e9).toFixed(2)} / ${(total*CH/1e9).toFixed(2)} GB · ${mbps.toFixed(1)} MB/s · ${WORKERS} at once`}}
+  await Promise.all([...Array(WORKERS)].map(worker));
+  if(failed){log("Upload paused. Choose the same file again to resume (only the missing parts are sent).");return false}
+  return await verifyUpload(f,bar,txt)}
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRC_T[(c^u8[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+// after an upload: compare every 8 MB chunk with the server's copy and re-send the ones that differ (a restart
+// mid-upload can leave damaged chunks; this fixes them without sending the whole file again)
+async function verifyUpload(f,bar,txt){const CH=8*1024*1024;log("Checking the upload against your file (chunk by chunk)…");
+  const d=await api(`/api/upload/checksums?project=${encodeURIComponent(P)}&file=${encodeURIComponent(f.name)}&chunk=${CH}`);
+  let fixed=0,checked=0;const n=Math.ceil(f.size/CH);
+  for(let i=0;i<n;i++){const off=i*CH,chunk=f.slice(off,Math.min(off+CH,f.size));
+    const c=crc32(new Uint8Array(await chunk.arrayBuffer()));checked++;
+    if(i%16===0){$(bar).style.width=(100*checked/n)+"%";$(txt).textContent=`checking ${checked}/${n} chunks${fixed?` · re-sent ${fixed}`:""}`}
+    if(d.crc[i]!==c){let ok=false;for(let tries=0;tries<5&&!ok;tries++){try{const r=await fetch(`/api/upload?project=${encodeURIComponent(P)}&file=${encodeURIComponent(f.name)}&offset=${off}`,{method:"PUT",headers:{"X-Key":KEY},body:chunk});ok=r.ok}catch(e){await new Promise(r=>setTimeout(r,2000*(tries+1)))}}
+      if(!ok){log(`Couldn't re-send the damaged chunk at ${(off/1e6).toFixed(0)} MB; click Upload again to retry.`);return false}fixed++}}
+  if(d.size>f.size){log("The server's copy is longer than your file: start the upload again (delete the old upload).");return false}
+  log(fixed?`Repaired ${fixed} damaged chunk(s) (${(fixed*8)} MB re-sent); the upload now matches your file.`:"Upload verified: it matches your file.");
+  $(txt).textContent=`${(f.size/1e9).toFixed(2)} GB · verified`;return true}
+async function recoverTranslations(){const f=$("recfile").files[0];if(!f||!P){alert("Pick the translated (modded) zip");return}
+  if(!confirm("Recover translations from "+f.name+"?\n\nThe project's game must be the CLEAN original (imported and Prepared). This only fills in translations; your mod files and existing translations stay as they are."))return;
+  log("Uploading the translated build…");if(!await uploadChunked(f,"recbar","rectext"))return;
+  job("/api/recover_translations",{project:P,file:f.name},()=>{loadProject();if(typeof loadStrings==="function")loadStrings()})}
+async function uploadZip(){const f=$("zipfile").files[0];if(!f||!P){alert("Pick a project and a zip");return}
+  if(!await uploadChunked(f,"upbar","uptext"))return;
+  log("Upload complete, importing…");job("/api/import",{project:P,file:f.name},()=>{loadProject();studyAuto()})}
+function importLink(){const url=val("linkin").trim();if(!url||!P){alert("Pick a project and paste a link");return}
+  job("/api/import_link",{project:P,url},()=>{loadProject();studyAuto()})}
+function importPath(){job("/api/import",{project:P,path:val("pathin")},()=>{loadProject();studyAuto()})}
+async function hfList(){const fs=await api("/api/hf/list",{repo:val("hfrepo")});
+  $("hffiles").innerHTML=fs.map(f=>`<span class="chip" onclick="job('/api/hf/pull',{project:P,repo:val('hfrepo'),path:'${f.replace(/'/g,"\\'")}'},()=>loadProject())">${esc(f)}</span>`).join("")||"<span class=muted>empty repo</span>"}
+// strings
+async function loadStrings(){if(!P)return;const d=await api(`/api/strings?project=${encodeURIComponent(P)}&filter=${$("sfilter").value}&q=${encodeURIComponent(val("sq"))}&offset=${OFF}&limit=150`);
+  ROWS=d.rows;$("scount").textContent=`${d.total.toLocaleString()} rows · showing ${OFF+1}-${OFF+d.rows.length}`;
+  $("sbody").innerHTML=d.rows.map((r,i)=>`<tr><td class="src">${esc(r.text)}</td><td><textarea data-i="${i}" class="${r.issue?"issue":""}" title="${esc(r.issue||"")}" rows="${Math.min(6,(r.text.match(/\n/g)||[]).length+1)}">${esc(r.out||"")}</textarea></td><td class="ctx">${esc(r.ctx||"")}<br><span class="mono">${esc(r.file||"")}</span></td></tr>`).join("")}
+// fonts & fit
+let FONTS=null;
+async function loadFonts(){if(!P)return;const d=await api("/api/fonts?project="+encodeURIComponent(P));FONTS=d;const s=d.settings;
+  const opt=(sel,def)=>d.library.map(f=>`<option value="${esc(f.path)}" ${f.path===sel||(!sel&&f.path===def)?"selected":""}>${esc(f.name)} · ${f.kind}${f.cjk?" · CJK":""}${f.pixel?" · pixel":""}</option>`).join("");
+  $("f_font").innerHTML=opt(s.font,d.default_main)||"<option value=''>no fonts found: upload one</option>";
+  $("f_fallback").innerHTML='<option value="">(none)</option>'+opt(s.fallback,d.default_fallback);
+  $("f_enabled").checked=!!s.enabled;$("f_scale").value=s.scale;$("f_pixel").value=s.pixel;$("f_unity").value=s.unity_font||"Arial";
+  $("f_fit").value=(s.fit===true?"on":s.fit===false?"off":s.fit)||"auto";$("f_normalize").checked=!!s.normalize;$("f_reflow").checked=!!s.reflow;
+  $("f_wrap").value=s.wrap_chars||0;$("f_rpgm").checked=s.rpgm_wrap!==false;$("f_wrappx").value=s.wrap_px??"auto";
+  $("fontstatus").innerHTML=`Text fit is <b>${d.fit_active?"active":"off"}</b> for this project. `+(s.enabled?"Fonts will be swapped on export.":"Font swap is off.")+
+    (d.wrap?(d.wrap.error?` Pixel wrap: ${esc(d.wrap.error)}`:` Dialogue wraps at <b>${d.wrap.limit} px</b> (font ${esc(d.wrap.font)}; ${esc(d.wrap.how)})`+(d.wrap.exact?"":' <span style="color:var(--acc)">estimated: click Prepare once so the studio reads the exact letter widths</span>')):"");
+  $("gamefonts").innerHTML=d.game_fonts.length?"<b>Game fonts</b><br>"+d.game_fonts.map(f=>`${esc(f.name)}  size ${f.size}  ${f.glyphs} glyphs${f.sdf?"  (SDF: left as is)":""}${f.antialias===0?"  pixel":""}`).join("<br>"):"";}
+async function saveFonts(){const f={enabled:$("f_enabled").checked,font:$("f_font").value,fallback:$("f_fallback").value,scale:parseFloat(val("f_scale"))||1,
+  pixel:$("f_pixel").value,unity_font:val("f_unity")||"Arial",fit:$("f_fit").value,normalize:$("f_normalize").checked,reflow:$("f_reflow").checked,
+  wrap_chars:parseInt(val("f_wrap"))||0,rpgm_wrap:$("f_rpgm").checked,wrap_px:val("f_wrappx")||"auto"};
+  await api("/api/fonts/save",{project:P,fonts:f});log("Font settings saved");loadFonts()}
+async function uploadFont(){const f=$("f_upload").files[0];if(!f)return;
+  const r=await fetch(`/api/fonts/upload?project=${encodeURIComponent(P)}&file=${encodeURIComponent(f.name)}`,{method:"PUT",headers:{"X-Key":KEY},body:f});
+  const j=await r.json();if(j.error){log("Font upload: "+j.error);return}log("Uploaded font "+j.file);await loadFonts();
+  const o=[...$("f_font").options].find(o=>o.value.endsWith("/"+j.file));if(o){$("f_font").value=o.value;fontPreview()}}
+async function checkFonts(){const r=await api("/api/fonts/check",{project:P});let h="";
+  if(r.suggest_enable&&!$("f_enabled").checked)h+='<div style="color:var(--acc)">This looks like a Japanese/Chinese/Korean game going to a Latin-script language: turn on <b>Swap fonts on export</b>.</div>';
+  if(r.fullwidth_in_translation)h+=`<div>Full-width characters in the translation: <span class="mono">${esc(r.fullwidth_in_translation)}</span> (normal punctuation fixes these on export)</div>`;
+  if(r.chosen_font)h+=`<div>${esc(r.chosen_font.name)}: ${r.chosen_font.missing?`<span style="color:var(--bad)">can't draw ${r.chosen_font.missing} characters</span> <span class="mono">${esc(r.chosen_font.sample)}</span> (the fallback font covers these)`:'<span style="color:var(--ok)">has every character in the translation</span>'}</div>`;
+  r.fonts.forEach(f=>{h+=`<div>Game font ${esc(f.name)}: ${f.missing?`<span style="color:var(--bad)">missing ${f.missing} characters</span> <span class="mono">${esc(f.sample)}</span>`:'<span style="color:var(--ok)">covers everything</span>'}</div>`});
+  $("fontreport").innerHTML=h||'<span class="muted">Translate some text first.</span>'}
+function fontPreview(){const t=val("f_sample")||(ROWS.find(r=>r.out)||{}).out||"";const src=`/api/fonts/preview?project=${encodeURIComponent(P)}&font=${encodeURIComponent($("f_font").value)}&size=${val("f_psize")||24}&width=720&text=${encodeURIComponent(t)}&key=${encodeURIComponent(KEY)}`;
+  const im=$("f_prev");im.style.display="block";im.src=src}
+function page(d){OFF=Math.max(0,OFF+d*150);loadStrings()}
+async function saveEdits(){const e={};document.querySelectorAll("#sbody textarea").forEach(t=>{const r=ROWS[t.dataset.i];if((r.out||"")!==t.value)e[r.id]=t.value});
+  await api("/api/strings/edit",{project:P,edits:e});log(`Saved ${Object.keys(e).length} edits`);loadStrings()}
+function runTranslate(mode){const b={project:P,mode,overwrite:$("overwrite").checked||mode==="rewrite"};
+  if(mode==="rewrite"){b.instruction=val("instr");if(!b.instruction){alert("Write an instruction");return}
+    if(val("sq")||$("sfilter").value!=="all")b.ids=ROWS.map(r=>r.id)}
+  job("/api/translate",b,()=>loadStrings())}
+// build chat
+const PRESETS=[["Explain this game's code","Read the most important code/data files and explain how this game's systems work and where I'd hook in new content."],
+ ["New item","Add a new item: "],["New quest","Design and implement a new quest: "],["New character + dialogue","Add a new character with dialogue: "],
+ ["New mechanic","Implement a new gameplay mechanic: "],["New art","Make new art and put it in the game (look at the existing sprites first so it matches): "],["Fix / balance","Change the balance so that "],["Translate a file","Translate this attached file fully, keeping the format valid:"]];
+$("presets").innerHTML=PRESETS.map(([l,t])=>`<span class="chip" onclick="$('chatin').value=${JSON.stringify(t).replace(/"/g,"&quot;")};$('chatin').focus()">${l}</span>`).join("");
+$("chatin").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey))sendChat()});
+function addMsg(who,cls){const d=document.createElement("div");d.className="msg "+cls;d.innerHTML=`<div class="who">${who}</div><div class="think" style="display:none"></div><pre></pre>`;$("chatlog").appendChild(d);return d}
+async function loadChat(force){if(!force&&(BUILD||STREAMING.size))return;   // Qwen is working: keep the live view, don't redraw over it
+  const h=await api("/api/chat/history?project="+encodeURIComponent(P));$("chatlog").innerHTML="";
+  h.forEach(m=>{const c=typeof m.content==="string"?m.content:(m.content[0]||{}).text||"";const d=addMsg(m.role==="user"?"you":"studio",m.role==="user"?"u":"a");const pre=d.querySelector("pre");
+    if(c.length>4000){pre.textContent=c.slice(0,4000);const b=document.createElement("button");b.className="b";b.style.marginTop="6px";
+      b.textContent=`Show all (${Math.round(c.length/1000)}k characters; only the start is shown)`;b.onclick=()=>{pre.textContent=c;b.remove()};pre.after(b)}
+    else pre.textContent=c});$("chatlog").scrollTop=1e9}
+async function clearChat(){await api("/api/chat/clear",{project:P});loadChat(true)}
+function renderAttach(){$("attached").innerHTML=ATTACH.map((p,i)=>`<span class="chip" onclick="ATTACH.splice(${i},1);renderAttach()">📎 ${esc(p)} ✕</span>`).join("")}
+function keepGoing(btn){if(btn)btn.disabled=true;$("chatin").value="Keep going from where you stopped: you already have the results of everything you looked at above, so don't redo it.";sendChat()}
+async function sendChat(){const text=val("chatin");if(!text||!P)return;
+  if(BUILD){alert("Qwen is still working on the last task. Wait for it, or click Stop in the progress box.");return}
+  $("chatin").value="";const imgs=await readImgs();addMsg("you","u").querySelector("pre").textContent=text+(ATTACH.length?"\n📎 "+ATTACH.join(", "):"");
+  const att=ATTACH;ATTACH=[];renderAttach();await startTurn("chat",{text,attach:att,images:imgs})}
+async function toggleTest(){const c=$("testcard");c.style.display=c.style.display==="none"?"block":"none";if(c.style.display==="block")loadTestStatus()}
+async function loadTestStatus(){const t=await api("/api/playtest/status?project="+encodeURIComponent(P));
+  $("teststat").innerHTML=(t.ready?'<span class="dot ok"></span>Wine and the virtual screen are installed.':
+    `<span style="color:var(--bad)">Not installed yet (missing: ${esc(t.missing.join(", "))}).</span> Run once in the Jupyter terminal: <span class="mono">bash /workspace/modstudio/app/install_testing.sh</span>`)+
+    (t.engine==="gamemaker"?"<br>GameMaker: full test hook (scenario script + crash catcher).":" This engine: smoke test (launch, key presses, screenshots; Qwen reads the screen for errors).")+
+    "<br>Test screen: "+(t.renderer?(t.renderer.renderer?'<span style="color:var(--ok)">'+esc(t.renderers[t.renderer.renderer].label)+"</span> (found "+esc(t.renderer.at)+")":'<span style="color:var(--bad)">nothing drew the original game here</span> ('+esc(t.renderer.tried.map(x=>x.renderer+": "+x.result).join("; "))+")"):"not checked yet (the first test finds one, or click Check the test screen)")+
+    (Object.values(t.renderers||{}).some(x=>x.missing==="DXVK not installed"||x.missing==="software Vulkan not installed")?'<br><span style="color:var(--acc)">DXVK / software Vulkan missing: run <span class="mono">bash /workspace/modstudio/app/install_testing.sh</span> once more for the renderers that fix black screens.</span>':"")+
+    "<br>Save files: "+(t.saves.length?esc(t.saves.join(", ")):"none (add the game's save files from your PC to test with them; the first test finds the game's save folder)")}
+function probeScreen(){job("/api/playtest/probe",{project:P},async()=>{await loadTestStatus();const t=await api("/api/playtest/status?project="+encodeURIComponent(P));
+  const tr=(t.renderer&&t.renderer.tried)||[];$("probeshots").innerHTML=tr.filter(x=>x.shots&&x.shots.length).map(x=>`<span class="muted">${esc(x.renderer)}:</span> `+x.shots.map(f=>`<a target="_blank" href="/api/playtest/shot?project=${encodeURIComponent(P)}&set=probe_${x.renderer}&f=${encodeURIComponent(f)}&key=${encodeURIComponent(KEY)}"><img style="height:60px;vertical-align:middle" src="/api/playtest/shot?project=${encodeURIComponent(P)}&set=probe_${x.renderer}&f=${encodeURIComponent(f)}&key=${encodeURIComponent(KEY)}"></a>`).join("")).join(" ")})}
+async function uploadSaves(){const fs=[...$("testsaves").files];let ok=0;const bad=[];
+  for(const f of fs){try{const r=await fetch(`/api/playtest/save?project=${encodeURIComponent(P)}&name=${encodeURIComponent(f.name)}`,{method:"POST",headers:{"X-Key":KEY},body:f});
+    const j=await r.json().catch(()=>({}));if(r.ok&&j.ok)ok++;else bad.push(f.name+": "+(j.error||("HTTP "+r.status)))}catch(e){bad.push(f.name+": "+e)}}
+  $("testsaves").value="";await loadTestStatus();
+  const names=fs.map(f=>f.name);const hasFile=names.some(n=>/^file\d+\.(rpgsave|rmmzsave)$/i.test(n)),hasGlobal=names.some(n=>/^global\.(rpgsave|rmmzsave)$/i.test(n));
+  log(`Test saves: uploaded ${ok} of ${fs.length}`+(bad.length?" — failed: "+bad.join("; "):"")+(hasFile&&!hasGlobal?" (no global save with them: the test lists these slots anyway)":""));
+  if(bad.length)alert("Some saves didn't upload:\n"+bad.join("\n"))}
+async function runTest(){const text=val("testtext");if(!text){alert("Describe what the test should do");return}
+  if(BUILD){alert("Qwen is still working on the last task. Wait for it, or click Stop in the progress box.");return}
+  addMsg("you","u").querySelector("pre").textContent="[test in the cloud] "+text;
+  await startTurn("playtest",Object.assign({text},fixOpts()))}
+async function rerunTest(){if(BUILD){alert("Qwen is still working on the last task. Wait for it, or click Stop in the progress box.");return}
+  addMsg("you","u").querySelector("pre").textContent="[run the last cloud test again]";
+  await startTurn("playtest",Object.assign({text:"",rerun:true},fixOpts()))}
+async function fixLint(){if(!P)return;tab("build");
+  if(BUILD){alert("Qwen is still working on the last task. Wait for it, or click Stop in the progress box.");return}
+  addMsg("you","u").querySelector("pre").textContent="[fix the crash scan's findings]";
+  await startTurn("lintfix",{})}
+async function reviewMod(){if(!P)return;tab("build");
+  if(BUILD){alert("Qwen is still working on the last task. Wait for it, or click Stop in the progress box.");return}
+  addMsg("you","u").querySelector("pre").textContent="[review the mod for crashes]";
+  await startTurn("review",{})}
+function decryptedAssets(){job('/api/rpgm/decrypted',{project:P},f=>{ log("Decrypted assets: "+f+" (in the exports list below)"); loadProject(); })}
+async function exportGame(){const r=await api("/api/review/lint?project="+encodeURIComponent(P));
+  if(r.issues.length){const list=r.issues.slice(0,8).map(i=>"• "+i.file+": "+i.msg).join("\n\n");
+    if(confirm(`The crash scan found ${r.issues.length} thing(s) that may crash the game:\n\n${list}${r.issues.length>8?"\n\n…and more":""}\n\nOK = have Qwen fix each one (or prove it's safe) first (recommended)\nCancel = export anyway`)){fixLint();return}
+    if(confirm("Export anyway. Also stop warning about these findings until the files they're in change?"))await api("/api/review/ack",{project:P})}
+  job('/api/export',{project:P},()=>loadProject())}
+async function sendCrash(){const text=val("crashtext");if(!text||!P){alert("Paste the error first");return}
+  if(BUILD){alert("Qwen is still working on the last task. Wait for it, or click Stop in the progress box.");return}
+  const r=await api("/api/crash/prepare",{project:P,text,when:val("crashwhen")});
+  $("crashfound").innerHTML=(r.chain.length?"Call chain: "+esc(r.chain.join(" ← "))+"<br>":"")+
+    (r.found.length?"Giving Qwen: "+r.found.map(esc).join(", "):"No code from the error was found in the project; Qwen will search for it.")+
+    (r.missing.length?"<br>Not found: "+r.missing.map(esc).join(", "):"");
+  addMsg("you","u").querySelector("pre").textContent="[game crashed] "+text.trim().split("\n").filter(l=>l.trim()&&!/^#+$/.test(l.trim())).slice(0,6).join("\n")+
+    (val("crashwhen")?"\nWhen: "+val("crashwhen"):"")+(r.found.length?"\n📎 "+r.found.join(", "):"");
+  const when=val("crashwhen");$("crashtext").value="";$("crashwhen").value="";
+  await startTurn("crash",{text,when})}
+async function planIt(revise){const text=val("chatin");
+  if(!text||!P){alert(revise?"Type what to change in the plan first (e.g. 'drop step 3, add a step for the chime sound')":"Describe the mod first");return}
+  if(revise&&!(PLAN&&PLAN.steps)){alert("There's no plan yet; use Plan it first");return}
+  if(BUILD&&!confirm("Qwen is working on something. Making "+(revise?"a revised":"a new")+" plan stops it (finished steps keep their files). Continue?"))return;
+  $("chatin").value="";addMsg("you","u").querySelector("pre").textContent=(revise?"[revise plan] ":"[plan] ")+text;
+  if(BUILD){await api("/api/jobs/cancel",{id:BUILD});BUILD=null}
+  await startTurn(revise?"revise":"plan",{text,images:await readImgs()});loadPlan()}
+async function readImgs(){const r=await Promise.all([...$("chatimg").files].map(f=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)})));$("chatimg").value="";return r}
+let BUSY=false;
+async function startTurn(kind,body,confirmMsg){if(!P||STARTING)return false;
+  if(BUILD&&kind!=="plan"&&kind!=="revise"){alert("Qwen is still working on the last task. Wait for it, or click Stop in the progress box.");return false}
+  if(BUILD&&confirmMsg&&!confirm(confirmMsg))return false;
+  STARTING=true;let r;   // a double-click doesn't start two jobs
+  try{r=await api("/api/turn",Object.assign({project:P,kind,think:$("think").checked},body))}finally{STARTING=false}
+  if(r.already_running){alert(r.reason||"Qwen is still working on the last task.");return false}
+  await streamJob(r.job,0,"qwen");return true}
+async function stream(url,body){if(BUSY){alert("Still working on the last request");return}BUSY=true;
+  try{await consume(fetch(url,{method:"POST",headers:{"X-Key":KEY,"Content-Type":"application/json"},body:JSON.stringify(body)}))}finally{BUSY=false}}
+let BUILD=null,BUILD_T0=0,BUILD_TIMER=null,RECON=false;const STREAMING=new Set();
+let ACTIVE=null,STARTING=false;      // the job whose output is shown; a new job replaces the old one's live view
+async function streamJob(id,from,kind){if(STREAMING.has(id))return;
+  if(ACTIVE&&ACTIVE.id!==id){ACTIVE.ctl.abort();ACTIVE.stopped=true}
+  STREAMING.add(id);   // one live view per job
+  try{await _streamJob(id,from,kind)}finally{STREAMING.delete(id)}}
+async function _streamJob(id,from,kind){BUILD=id;BUILD_T0=Date.now();$("planrun").style.display="block";
+  $("bp_skip").style.display=kind==="qwen"?"none":"";$("bp_step").textContent="Starting…";$("bp_bar").style.width="0";
+  clearInterval(BUILD_TIMER);let tick=0,ST=null,polled=0;
+  BUILD_TIMER=setInterval(async()=>{if(tick++%2===0){try{const j=await jobInfo(id);ST=j;polled=Date.now();if(j.started)BUILD_T0=j.started*1000}catch(e){}}
+    renderBuildProgress(ST,polled)},1000);
+  const box={cur:null};     // a reconnect carries on in the same message box
+  const me={id,ctl:null,stopped:false};
+  for(let tries=0;tries<50&&BUILD===id&&!me.stopped;tries++){
+    me.ctl=new AbortController();ACTIVE=me;
+    try{const ended=await consume(fetch(`/api/jobs/stream?id=${id}&from=${from}`,{headers:{"X-Key":KEY},signal:me.ctl.signal}),
+        ev=>{if(ev.t==="_from")from=ev.v;else from++},box);if(ended)break}
+    catch(e){if(me.stopped)break;log("build stream dropped, reconnecting… ("+e.message+")")}
+    if(me.stopped)break;
+    await new Promise(r=>setTimeout(r,3000))}
+  if(me.stopped){if(box.cur){const d=document.createElement("div");d.className="muted";d.textContent="(replaced by the new task)";box.cur.appendChild(d)}return}
+  if(ACTIVE===me)ACTIVE=null;
+  if(BUILD!==id)return;                       // a newer task owns the progress box
+  clearInterval(BUILD_TIMER);$("planrun").style.display="none";BUILD=null;loadPlan();loadFiles();regLoad()}
+const mmss=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+function renderBuildProgress(j,polled){const s=Math.round((Date.now()-BUILD_T0)/1000);$("plantime").textContent=mmss(s);
+  if(!j||!j.state)return;const st=j.state,late=(Date.now()-polled)/1000;
+  const idle=Math.max(0,j.now-st.last+late),inPhase=Math.max(0,j.now-st.since+late);
+  const todo=st.todo||st.steps||0,done=Math.min(st.done_steps,todo);
+  $("bp_step").textContent=st.step?`Step ${st.nth||st.step} of ${todo||"?"}: ${st.title}`:(st.title||"Starting…");
+  const rf=Math.min(0.95,(st.round||0)/Math.max(1,st.rounds||1));
+  $("bp_bar").style.width=(todo?Math.round(100*(done+(st.phase==="step finished"?0:Math.min(0.9,rf)))/todo):Math.round(100*(j.done?1:rf)))+"%";
+  const chars=st.chars>1000?(st.chars/1000).toFixed(1)+"k":st.chars;
+  $("bp_phase").textContent=`${st.rounds?`Round ${st.round}/${st.rounds} · `:""}${st.phase} for ${mmss(inPhase)}${st.chars&&/thinking|writing/.test(st.phase)?` · ${chars} chars`:""}`;
+  $("bp_detail").textContent=st.detail||"";
+  const slow=/art/.test(st.phase)?120:60,stuck=/art/.test(st.phase)?300:180;
+  $("bp_idle").textContent=idle<5?"active":`last activity ${mmss(idle)} ago`;
+  $("bp_dot").className="dot "+(idle<slow?"ok":"");$("bp_dot").style.background=idle<slow?"":idle<stuck?"var(--acc)":"var(--bad)";
+  const w=$("bp_warn");
+  if(idle>=stuck&&!j.done){w.style.display="block";w.textContent=`No activity for ${mmss(idle)}. If Qwen produces nothing for 4 minutes the round is retried automatically; you can also Skip step or Stop build.`}
+  else if(idle>=slow&&st.phase==="waiting for Qwen"&&!j.done){w.style.display="block";w.style.color="var(--acc)";w.textContent="Waiting for Qwen to start answering (a long context or a busy GPU can take a minute)…"}
+  else{w.style.display="none";w.style.color="var(--bad)"}}
+async function consume(respPromise,onCount,box){
+  let cur=(box&&box.cur&&box.cur.isConnected)?box.cur:addMsg("studio","a"),pre=cur.querySelector("pre"),th=cur.querySelector(".think");
+  if(box)box.cur=cur;
+  const note=(html)=>{const d=document.createElement("div");d.className="muted";d.innerHTML=html;cur.appendChild(d);$("chatlog").scrollTop=1e9};
+  {const r=await respPromise;
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf="";
+  while(true){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+    let i;while((i=buf.indexOf("\n\n"))>=0){const line=buf.slice(0,i);buf=buf.slice(i+2);if(!line.startsWith("data: "))continue;const ev=JSON.parse(line.slice(6));
+      if(onCount)onCount(ev);if(ev.t==="job_end")return true;if(ev.t==="_from")continue;
+      // team mode: each agent (coder / reviewer of a step) writes in its own box
+      const AG=box?(box.agents=box.agents||{}):(consume._ag=consume._ag||{});let main=null;
+      if(ev.agent){main=[cur,pre,th];let a=AG[ev.agent];if(!a||!a[0].isConnected){const m=addMsg("studio · "+ev.agent,"a");a=AG[ev.agent]=[m,m.querySelector("pre"),m.querySelector(".think")]}[cur,pre,th]=a}
+      try{
+      if(ev.t==="think"){th.style.display="block";th.textContent+=ev.v;th.scrollTop=1e9}
+      else if(ev.t==="text"){pre.textContent+=ev.v}
+      else if(ev.t==="tools"){note("🔎 "+ev.v.map(esc).join(" · "))}
+      else if(ev.t==="round"){cur=addMsg("studio","a");pre=cur.querySelector("pre");th=cur.querySelector(".think");if(box)box.cur=cur}
+      else if(ev.t==="changes"){note(ev.v.map(c=>`<span class="chip" style="border-color:${c.ok?"var(--ok)":"var(--bad)"}" ondblclick="openFile('${c.path}')">${c.ok?"✓":"✗"} ${c.kind} ${esc(c.path)} ${esc(c.error||"")}</span>`).join(""));loadFiles()}
+      else if(ev.t==="memory"){note(ev.v.map(m=>`🧠 saved ${m.kind}: ${esc(m.text)}`).join("<br>"))}
+      else if(ev.t==="art"){note(ev.v.map(a=>a.error?`<span style="color:var(--bad)">✗ art/sound failed: ${esc(a.error)}</span>`:
+        a.sound?a.sound.map(f=>`<div class="row" style="margin:4px 0"><audio controls preload="none" src="/api/sound/file?project=${encodeURIComponent(P)}&f=${encodeURIComponent(f)}&key=${encodeURIComponent(KEY)}"></audio><span class="mono">🔊 ${esc((a.placed&&a.placed[0])||"sound/"+f)}</span></div>`).join(""):
+        `<span style="display:inline-block;margin:4px;text-align:center"><img src="/api/art/file?project=${encodeURIComponent(P)}&f=${encodeURIComponent(a.file)}&key=${encodeURIComponent(KEY)}" style="max-width:128px;max-height:128px;image-rendering:pixelated;background:#444;border-radius:4px"><br><span class="mono">${esc(a.placed||a.file)}</span></span>`).join(""));loadFiles()}
+      else if(ev.t==="shots"){const ss=ev.v.set||"shots";note(`<div style="margin:6px 0"><b style="color:${ev.v.status==="ok"?"var(--ok)":ev.v.status==="inconclusive"?"var(--acc)":"var(--bad)"}">${esc(ev.v.label||"test")} result: ${esc({ok:"passed",crash:"crashed",failed:"check failed",inconclusive:"not testable here (black screen)",timeout:"didn't finish",exited:"game closed",no_start:"didn't start"}[ev.v.status]||ev.v.status)}</b><br>`+
+        ev.v.shots.map(f=>`<a href="/api/playtest/shot?project=${encodeURIComponent(P)}&set=${ss}&f=${encodeURIComponent(f)}&key=${encodeURIComponent(KEY)}" target="_blank"><img src="/api/playtest/shot?project=${encodeURIComponent(P)}&set=${ss}&f=${encodeURIComponent(f)}&key=${encodeURIComponent(KEY)}" style="max-width:220px;margin:3px;border-radius:4px;border:1px solid var(--line)"></a>`).join("")+"</div>")}
+      else if(ev.t==="report"){note(reportHtml(ev.v));repLoad()}
+      else if(ev.t==="check"){note(ev.v.length?'<span style="color:var(--acc)">⚠ checks found '+ev.v.length+' problem(s), fixing…</span><pre class="mono">'+esc(ev.v.join("\n"))+"</pre>":'<span style="color:var(--ok)">✓ checks passed</span>')}
+      else if(ev.t==="step"){const lab=ev.v.index<0?"":"Step "+(ev.v.index+1)+": ";cur=addMsg("studio · "+(ev.v.index<0?"review":"step "+(ev.v.index+1)),"a");pre=cur.querySelector("pre");th=cur.querySelector(".think");
+        note(`<b style="color:var(--acc)">▶ ${lab}${esc(ev.v.title)}</b>`);markStep(ev.v.index,"working")}
+      else if(ev.t==="status"){note("⏳ "+esc(ev.v))}
+      else if(ev.t==="limit"){note(`<span style="color:var(--acc)">reached the ${ev.v}-round limit for this step</span> <button class="b" onclick="keepGoing(this)" title="Carries on from where it stopped, with everything it has looked at so far">Keep going</button>`)}
+      else if(ev.t==="step_done"){markStep(ev.v.index,ev.v.status)}
+      else if(ev.t==="plan"){showPlan(ev.v)}
+      else if(ev.t==="error"){note('<span style="color:var(--bad)">'+esc(ev.v)+"</span>")}
+      else if(ev.t==="team_wave"){cur=addMsg("studio · team","a");pre=cur.querySelector("pre");th=cur.querySelector(".think");
+        note(`<b style="color:var(--acc)">👥 Wave ${ev.v.wave}/${ev.v.of}: ${ev.v.steps.length} coder(s) at once on step ${ev.v.steps.join(", ")}</b><br>`+ev.v.titles.map((t,k)=>`step ${ev.v.steps[k]}: ${esc(t)}`).join("<br>"))}
+      else if(ev.t==="step_mark"){markStep(ev.v.index,ev.v.status)}
+      }finally{if(ev.agent&&main){AG[ev.agent]=[cur,pre,th];[cur,pre,th]=main}}
+      $("chatlog").scrollTop=1e9}}}
+  return false}
+// plan
+let PLAN=null;
+function showPlan(p){PLAN=p;if(!p||!p.steps){$("plancard").style.display="none";return}$("plancard").style.display="block";
+  $("plangoal").innerHTML=`<div class="row"><b>Goal</b><input class="grow" value="${esc(p.goal||p.request||"")}" onchange="PLAN.goal=this.value"></div>`+
+    ((p.revisions||[]).length?`<div class="muted" style="font-size:12px;margin-top:4px">Revised ${p.revisions.length}×: ${p.revisions.map(esc).join(" · ")}</div>`:"");
+  $("plansteps").innerHTML=p.steps.map((st,i)=>`<div style="border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px" id="step${i}">
+   <div class="row"><b>${i+1}.</b><input class="grow" value="${esc(st.title)}" onchange="PLAN.steps[${i}].title=this.value">
+    <span class="chip" id="stat${i}" style="border-color:${st.status==="done"?"var(--ok)":st.status==="failed"?"var(--bad)":st.status==="review"?"var(--acc)":"var(--line)"}">${st.status||"todo"}</span>
+    <button class="b" title="move up" onclick="moveStep(${i},-1)">↑</button><button class="b" title="move down" onclick="moveStep(${i},1)">↓</button><button class="b" onclick="buildPlan(${i})">Build</button><button class="b" onclick="PLAN.steps[${i}].status='todo';savePlan()">Redo</button>${st.snap&&st.status!=="todo"&&st.status!=="working"?`<button class="b" title="Put the files back to how they were before this step (steps built after it are undone too)" onclick="undoStep(${i})">↶ Undo</button>`:""}<button class="b" title="Mark this step finished and move on" onclick="PLAN.steps[${i}].status='done';savePlan()">Mark done</button><button class="b" onclick="PLAN.steps.splice(${i},1);savePlan()">✕</button></div>
+   <textarea rows="3" style="margin-top:6px" onchange="PLAN.steps[${i}].detail=this.value">${esc(st.detail||"")}</textarea>
+   ${st.problems?'<pre class="mono" style="color:var(--bad);white-space:pre-wrap">'+esc(st.problems.join("\n"))+"</pre>":""}</div>`).join("");
+  $("planq").innerHTML=(p.questions||[]).length?"<b>Questions from the model</b> (answer by editing steps or in chat):<br>"+p.questions.map(esc).join("<br>"):"";
+  $("plantest").textContent=p.test?"Test: "+p.test:""}
+async function undoStep(i){if(BUILD){alert("Qwen is working right now: stop it first, then undo.");return}
+  const t=PLAN.steps[i].snap_t||0,later=PLAN.steps.filter(s=>s.snap_t&&s.snap_t>t).length;
+  if(!confirm(`Undo step ${i+1}${later?` and the ${later} step(s) built after it`:""}? The mod's files go back to how they were before step ${i+1} (the current files are saved first).`))return;
+  try{const r=await api("/api/plan/undo",{project:P,index:i});log("Undid step(s) "+r.undone.join(", ")+": files are back to before step "+(i+1));loadPlan();loadFiles()}catch(e){alert(e.message)}}
+function markStep(i,st){const c=$("stat"+i);if(c){c.textContent=st;c.style.borderColor=st==="done"?"var(--ok)":st==="failed"?"var(--bad)":"var(--acc)"}if(PLAN&&PLAN.steps[i])PLAN.steps[i].status=st}
+function moveStep(i,d){const j=i+d;if(j<0||j>=PLAN.steps.length)return;[PLAN.steps[i],PLAN.steps[j]]=[PLAN.steps[j],PLAN.steps[i]];savePlan()}
+function addStep(){PLAN.steps.push({title:"New step",detail:"",files:[],status:"todo"});showPlan(PLAN)}
+async function savePlan(){await api("/api/plan/save",{project:P,plan:PLAN});showPlan(PLAN);log("Plan saved")}
+async function buildPlan(only){if(BUILD){alert("Qwen is still working. Wait for it, or click Stop in the progress box.");return}
+  if(STARTING)return;STARTING=true;let r;
+  try{await api("/api/plan/save",{project:P,plan:PLAN});const b={project:P,think:$("think").checked,review:$("planreview").checked&&only===undefined};if(only!==undefined)b.only=only;
+  r=await api("/api/plan/build",b)}finally{STARTING=false}if(r.already_running&&r.kind!=="plan_build"){alert("Qwen is still working on another task. Wait for it, or click Stop.");return}
+  streamJob(r.job,0,"plan_build")}
+async function loadPlan(){const p=await api("/api/plan/get?project="+encodeURIComponent(P));showPlan(p&&p.steps?p:null);
+  if(!BUILD&&!RECON){RECON=true;let a={};   // quick tab switches: only one reconnect at a time
+    try{a=await api("/api/jobs/active?project="+encodeURIComponent(P)+"&kind=builder")}finally{RECON=false}
+    if(a.job&&!BUILD&&!STREAMING.has(a.job)){log("Reconnected to what Qwen is working on");streamJob(a.job,-1500,a.kind)}}}
+// files
+async function loadFiles(){if(!P)return;const sub=$("fsub").value;const t=await api(`/api/tree?project=${encodeURIComponent(P)}&sub=${sub}&depth=6&limit=3000`);
+  $("files").innerHTML=t.map(x=>{const depth=x.path.split("/").length-1;return `<div style="padding-left:${depth*10}px;${x.dir?"color:var(--dim)":""}" ${x.dir?"":`onclick="attach('${x.path.replace(/'/g,"\\'")}')" ondblclick="openFile('${x.path.replace(/'/g,"\\'")}')"`}>${x.dir?"▸ ":""}${esc(x.path.split("/").pop())}</div>`}).join("")}
+async function searchFiles(){const h=await api(`/api/search?project=${encodeURIComponent(P)}&q=${encodeURIComponent(val("fsearch"))}`);
+  $("files").innerHTML=h.map(x=>`<div onclick="attach('${x.path.replace(/'/g,"\\'")}')" ondblclick="openFile('${x.path.replace(/'/g,"\\'")}')" title="${esc(x.text)}">${esc(x.path)}:${x.line} <span class="muted">${esc(x.text.slice(0,60))}</span></div>`).join("")||"<div class=muted>no hits</div>"}
+function attach(p){if(!ATTACH.includes(p))ATTACH.push(p);renderAttach()}
+let EDPATH="";async function openFile(p){const f=await api(`/api/file?project=${encodeURIComponent(P)}&path=${encodeURIComponent(p)}`);
+  EDPATH=p.startsWith("mod/")?p:"mod/files/"+p.replace(/^game\//,"");if(p.startsWith("work/code/gml/"))EDPATH="mod/gml/"+p.split("/").pop();
+  $("edpath").textContent=p+(EDPATH!==p?"  → saves to "+EDPATH:"");$("editor").value=f.text;$("editorcard").style.display="block"}
+async function saveFile(){await api("/api/file/save",{project:P,path:EDPATH,content:$("editor").value});log("Saved "+EDPATH);loadFiles()}
+async function delFile(){if(!EDPATH.startsWith("mod/")||!confirm("Delete "+EDPATH+"?"))return;await api("/api/file/delete",{project:P,path:EDPATH});$("editorcard").style.display="none";loadFiles()}
+// art
+async function loadLayouts(){try{const d=await api("/api/layout/library?project="+encodeURIComponent(P));
+  $("alaylist").innerHTML=d.library.map(e=>`<option value="${esc(e.path)}">${esc((e.characters||[]).join(", ")+": "+(e.pose||""))}</option>`).join("")}catch(e){}}
+async function genArt(){const b={project:P,prompt:val("aprompt"),style:$("astyle").value,width:+val("aw"),height:+val("ah"),count:+val("acount")||1,
+  seed:+val("aseed"),colors:+val("acol")||0,remove_bg:$("abg").checked,strength:+val("astr")||0.55,
+  characters:val("achars").split(/[,;]/).map(x=>x.trim()).filter(Boolean),check:$("acheck").checked,check_tries:+val("atries")||3};
+  if(val("aow")&&val("aoh")){b.out_w=+val("aow");b.out_h=+val("aoh")}
+  if(val("alay")){b.layout_spec={layout:val("alay"),layout_mode:$("alaymode").value,layout_strength:+val("alaystr")||0.5,layout_flip:$("alayflip").checked}}
+  const f=$("ainitf").files[0];if(f){b.init_b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)})}else if(val("ainit"))b.init_path=val("ainit");
+  $("artstat").textContent="working…";job("/api/art/generate",b,()=>{$("artstat").textContent="";loadGal()})}
+const MODEL_HINT={sdxl:"General model: describe the image in plain English. Pixel style uses a pixel-art add-on.",
+ noobai:"Anime model (NoobAI): write Danbooru tags, count first, then character and series exactly as Danbooru spells them, then details, e.g. 1girl, shinomiya kaguya, kaguya-sama wa kokurasetai ~tensai-tachi no renai zunousen~, school uniform, smile, upper body. Long prompts are fine; quality tags and a detail pass are added for you. Portraits look best at 832x1216.",
+ animagine:"Anime model: write tags, subject first, e.g. 1girl, silver hair, white dress, smile, upper body, simple background. Quality tags are added for you.",
+ realvis:"Semi-realistic model (3D-game CG look): describe in plain English. Add '3d render, cg, glossy skin, dramatic lighting' for the rendered look. Train a game style on the game's CGs with this model selected to match a game exactly."};
+async function loadArtModels(){const d=await api("/api/art/models?project="+encodeURIComponent(P));
+  $("amodel").innerHTML=d.models.map(m=>`<option value="${m.id}" ${m.id===d.selected?"selected":""}>${esc(m.label)}${m.downloaded?"":" (not downloaded)"}</option>`).join("");
+  const cur=d.models.find(m=>m.id===d.selected);$("adl").style.display=cur&&!cur.downloaded?"":"none";
+  $("amodelhint").textContent=(MODEL_HINT[d.selected]||"")+(d.available?"":"  (image generation unavailable here: "+(d.art_error||"no GPU found")+")")}
+async function setArtModel(){await api("/api/art/model",{project:P,model:$("amodel").value});loadArtModels()}
+function downloadArtModel(){job("/api/art/download",{project:P,model:$("amodel").value},()=>loadArtModels())}
+let GALSEL=new Set(), GALFILES=[];
+function galToggle(f,on){on?GALSEL.add(f):GALSEL.delete(f);$("gal_n").textContent=GALSEL.size?` ${GALSEL.size} checked`:""}
+function galCheckAll(on){GALSEL=new Set(on?GALFILES:[]);loadGal()}
+async function galToTraining(){if(!GALSEL.size){alert("Tick the box on the images you want first");return}
+  const r=await api("/api/style/add_art",{project:P,files:[...GALSEL],character:val("gal_char")});
+  log(`Added ${r.copied} image(s) to training${val("gal_char")?" as "+val("gal_char"):""} (${r.total} selected in total)`);
+  GALSEL=new Set();loadGal();if(typeof loadStyle==="function")loadStyle(true)}
+async function loadGal(){const fs=await api("/api/art/list?project="+encodeURIComponent(P));GALFILES=fs;
+  $("gal_n").textContent=GALSEL.size?` ${GALSEL.size} checked`:"";
+  $("gal").innerHTML=fs.map(f=>`<figure style="position:relative" class="${f===SELART?"sel":""}" onclick="SELART='${f}';loadGal()"><input type="checkbox" title="for training" style="position:absolute;top:6px;left:6px;width:20px;height:20px;z-index:2" ${GALSEL.has(f)?"checked":""} onclick="event.stopPropagation();galToggle('${f}',this.checked)"><img src="/api/art/file?project=${encodeURIComponent(P)}&f=${f}&key=${encodeURIComponent(KEY)}"><figcaption class="muted mono">${f}</figcaption></figure>`).join("")||"<span class=muted>Nothing yet.</span>"}
+async function placeArt(){if(!SELART){alert("Click an image in the gallery first");return}const r=await api("/api/art/place",{project:P,file:SELART,target:val("aplace")});$("placed").textContent="Placed at "+r.path}
+// memory
+async function loadMemory(){const d=await api("/api/memory?project="+encodeURIComponent(P||""));const st=d.stats;
+  $("m_learn").checked=st.settings.learn!==false;$("m_after").value=st.settings.auto_learn_after??5;
+  $("m_stats").textContent=`${st.active} active · ${st.candidates} candidate · ${st.pending} waiting · ${st.training_entries} training examples`+(st.last_learn?` · last learned ${st.last_learn}`:"")+(d.repo?` · repo ${d.repo}`:" · no backup repo set");
+  $("m_dl").href="/api/memory/training?key="+encodeURIComponent(KEY);
+  const col={active:"var(--ok)",candidate:"var(--acc)",off:"var(--line)"};
+  $("m_rules").innerHTML=d.rules.length?d.rules.sort((a,b)=>(a.status>b.status?1:-1)||b.count-a.count).map(r=>`<div class="row" style="margin-bottom:6px" title="${esc((r.examples||[]).join("\n")||r.source)}">
+    <span class="chip" style="border-color:${col[r.status]}">${r.status}</span>
+    <input class="grow" value="${esc(r.text)}" onchange="api('/api/memory/rule',{id:'${r.id}',text:this.value}).then(loadMemory)">
+    <span class="muted mono">${esc(r.scope)} · seen ${r.count}× · ${r.source}</span>
+    <button class="b" onclick="api('/api/memory/rule',{id:'${r.id}',status:'${r.status==="active"?"off":"active"}'}).then(loadMemory)">${r.status==="active"?"Turn off":"Use it"}</button>
+    <button class="b" onclick="if(confirm('Delete this habit?'))api('/api/memory/rule',{id:'${r.id}',action:'delete'}).then(loadMemory)">✕</button></div>`).join(""):'<span class="muted">No habits yet. Correct Qwen\'s work or tell it your preferences, and they\'ll show up here.</span>';
+  LESSONS=d.lessons||[];renderLessons();loadDocs();
+  $("m_notes").innerHTML=d.notes.length?d.notes.map(n=>`<div class="row" style="margin-bottom:6px"><input class="grow" value="${esc(n.text)}" onchange="api('/api/memory/note',{project:P,id:'${n.id}',text:this.value})">
+    <button class="b" onclick="api('/api/memory/note',{project:P,id:'${n.id}',action:'delete'}).then(loadMemory)">✕</button></div>`).join(""):'<span class="muted">No notes yet.</span>';
+  $("m_pending").innerHTML=d.pending.length?d.pending.slice().reverse().map(c=>`<div style="margin-bottom:8px"><b>${esc(c.kind)}</b> <span class="muted">${esc(c.context)}</span><pre class="mono" style="white-space:pre-wrap;max-height:120px;overflow:auto;margin:4px 0">${esc(c.diff)}</pre></div>`).join(""):"Nothing yet."}
+async function loadDocs(){try{const w=await api("/api/web/setting");$("webon").checked=w.enabled}catch(e){}
+  const d=await api("/api/docs/status?project="+encodeURIComponent(P||""));
+  $("docsstat").innerHTML=(d.version?`<div style="margin-bottom:6px">${esc(d.version)}</div>`:"")+Object.entries(d.docs).map(([e,x])=>`<div class="row" style="margin-bottom:6px"><b style="width:170px">${esc(x.label)}</b>
+    <span class="grow">${x.downloaded?`${x.pages} pages (${esc(x.at)})`+(x.studied.length?` · studied ${x.studied.length}/${(d.topics[e]||[]).length} topics`:" · not studied yet"):"not downloaded"}</span>
+    <button class="b" onclick="job('/api/docs/download',{engine:'${e}',project:P},loadDocs)">${x.source?(x.downloaded?"Re-index":(e==="pgmmv"?"Get the API spec + index":"Index the engine code")):(x.downloaded?"Update":"Download")}</button>
+    <button class="b${x.downloaded?" p":""}" ${x.downloaded?"":"disabled"} onclick="job('/api/docs/study',{engine:'${e}',project:P},()=>{loadMemory()})">Study the manual</button>
+    ${(e==="rpgmaker"||e==="pgmmv")&&x.downloaded?`<button class="b" title="Qwen researches every enabled plugin online, reads its manual plus what the web says, and saves modding rules for each plugin" onclick="job('/api/docs/study_plugins',{project:P},()=>{loadMemory()})">Study the plugins</button>`:""}</div>`).join("")}
+async function ilLoad(){try{const d=await api("/api/charlora/list?project="+encodeURIComponent(P||""));
+  $("il_list").innerHTML=d.loras.length?d.loras.map(m=>`<div class="row" style="margin-bottom:6px;flex-wrap:wrap">
+   <label title="use it in this project"><input type="checkbox" ${m.enabled?"checked":""} onchange="ilSet('${m.slug}',{enabled:this.checked})"> <b>${esc(m.name)}</b></label>
+   <input class="grow" value="${esc(m.triggers.join(", "))}" title="trigger words" onchange="ilSet('${m.slug}',{triggers:this.value})">
+   <input value="${m.weight}" style="width:45px" title="weight" onchange="ilSet('${m.slug}',{weight:+this.value})">
+   <span class="muted" title="sha256 ${m.sha256}">${Math.round(m.size/1048576)} MB</span>
+   <button class="b" onclick="ilDel('${m.slug}','${esc(m.name)}')">✕</button>
+   <input class="grow" style="flex-basis:100%" placeholder="look tags (optional)" value="${esc(m.look.join(", "))}" onchange="ilSet('${m.slug}',{look:this.value})"></div>`).join("")
+   :'<p class="muted">None yet.</p>'}catch(e){}}
+async function ilSet(slug,ch){await api("/api/charlora/update",Object.assign({slug,project:P||""},ch));ilLoad()}
+async function ilDel(slug,name){if(!confirm(`Delete the imported LoRA ${name}? (all projects)`))return;await api("/api/charlora/delete",{slug});ilLoad()}
+function ilDownload(){const url=val("il_url").trim(),name=val("il_name").trim();if(!url||!name)return alert("Give a name and a link");
+  job("/api/charlora/download",{url,name,triggers:val("il_trig"),look:val("il_look"),weight:+val("il_w")||0.8,project:P||""},()=>ilLoad())}
+async function ilUpload(){const f=$("il_file").files[0];if(!f)return;const name=val("il_name").trim()||f.name.replace(/\.safetensors$/i,"");
+  const q=new URLSearchParams({file:f.name,name,triggers:val("il_trig"),look:val("il_look"),weight:val("il_w")||"0.8",project:P||""});
+  $("il_st").textContent="uploading and checking "+f.name+" ...";
+  const r=await fetch("/api/charlora/upload?"+q,{method:"PUT",headers:{"X-Key":KEY},body:f});const d=await r.json();
+  $("il_file").value="";if(d.error){$("il_st").textContent="";return alert(d.error)}$("il_st").textContent=`${d.name} imported (${(d.info||{}).arch||""} LoRA): type ${d.name} in Characters`;ilLoad()}
+async function clLoad(){try{const d=await api("/api/charlib");$("cl_list").innerHTML=d.characters.length?d.characters.map(c=>`<div class="row" style="margin-bottom:4px"><b style="width:150px">${esc(c.name)}</b><span class="muted grow mono">${esc(c.tag)} · ${c.images} images${c.updated?" · "+esc(c.updated):""}</span>
+  <button class="b" onclick="clShow('${esc(c.name).replace(/'/g,"\\'")}')">View</button><button class="b" onclick="$('cl_tag').value='${esc(c.tag)}';$('cl_name').value='${esc(c.name).replace(/'/g,"\\'")}';clDownload()" title="Add more images with the tag, extra tags and number above (keeps the ones you have, never re-adds removed ones)">More</button>
+  <button class="b p" onclick="clUse('${esc(c.name).replace(/'/g,"\\'")}')">Use in this project</button>
+  <button class="b" onclick="clReset('${esc(c.name).replace(/'/g,"\\'")}')" title="Delete all of this character's images to start fresh">Reset</button></div>`).join(""):'<span class="muted">No characters yet.</span>'}catch(e){}}
+async function clShow(n){const d=await api("/api/charlib/images?name="+encodeURIComponent(n));
+  $("cl_imgs").innerHTML=d.images.map(f=>`<div title="click to remove this image" onclick="if(confirm('Remove this image from ${esc(n).replace(/'/g,"\\'")}?'))api('/api/charlib/remove',{name:'${esc(n).replace(/'/g,"\\'")}',f:'${f}'}).then(()=>clShow('${esc(n).replace(/'/g,"\\'")}'))"><img loading="lazy" style="height:110px" src="/api/charlib/image?name=${encodeURIComponent(n)}&f=${encodeURIComponent(f)}&key=${encodeURIComponent(KEY)}"></div>`).join("")}
+function clDownload(){const tag=val("cl_tag"),name=val("cl_name");if(!tag||!name){alert("Give the tag and a name");return}
+  job("/api/charlib/download",{tag,name,count:+val("cl_n")||40,check:$("cl_check").checked,project:P||"",extra:val("cl_extra"),min_side:+$("cl_min").value},()=>{clLoad();clShow(name)})}
+function clGenerate(){const tag=val("cl_tag"),name=val("cl_name");if(!tag||!name){alert("Give the tag and a name");return}if(!P){alert("Pick a project first (the images are made with its image model)");return}
+  job("/api/charlib/generate",{tag,name,project:P,count:+val("cl_gn")||30,look:val("cl_look")},()=>{clLoad();clShow(name)})}
+async function clReset(n){if(!confirm("Reset "+n+"? This deletes all of its images (here and in your backup repo) so you can start fresh. Removed images can be downloaded again afterwards."))return;
+  const alsoT=P&&confirm("Also delete "+n+"'s images from this project's training images (training/"+n+"/)?\n\nOK = yes, Cancel = keep them in the project");
+  const r=await api("/api/charlib/reset",{name:n,project:P||"",training:!!alsoT});log(`Reset ${n}: ${r.deleted} images deleted.`);$("cl_imgs").innerHTML="";clLoad();if(alsoT&&typeof loadStyle==="function")loadStyle()}
+async function clUse(n){if(!P){alert("Pick a project first");return}const r=await api("/api/charlib/use",{name:n,project:P});const a=r.added||{};
+  log(`${n}: ${a.selected} images selected for LoRA training in this project (${a.total} selected in total).`);
+  await loadStyle(true);const c=$("gs_cands");if(c)c.scrollIntoView({behavior:"smooth",block:"start"});
+  alert(`${n} is in this project: ${a.selected} new images selected for training (${a.total} selected in total).\n\nThey're at the top of the Game style card's image list (highlighted), labelled ${n}. Train from there.`)}
+let LESSONS=[];
+function renderLessons(){const f=($("l_filter").value||"").toLowerCase();
+  const ls=LESSONS.filter(l=>!f||(l.text+" "+l.engine+" "+(l.error||"")).toLowerCase().includes(f)).sort((a,b)=>(a.status==="confirmed"?0:1)-(b.status==="confirmed"?0:1)||b.count-a.count);
+  const col={confirmed:"var(--ok)",unconfirmed:"var(--acc)",manual:"var(--muted, #888)",off:"var(--line)"};
+  $("m_lessons").innerHTML=ls.length?ls.map(l=>`<div class="row" style="margin-bottom:6px" title="${esc((l.error?"error: "+l.error+"\n":"")+"projects: "+(l.projects||[]).join(", ")+(l.confirmed_by?"\nconfirmed: "+l.confirmed_by:"")+(l.example?"\n\nexample:\n"+l.example:"")+(l.held_back?"\n\nnot confirmed: "+l.held_back:""))}">
+    <span class="chip" style="border-color:${col[l.status]||"var(--line)"}">${esc(l.status)}</span><span class="chip">${l.kind==="works"?"✓ works":"✕ avoid"}</span>${l.source==="deepseek"||l.source==="venice"?`<span class="chip" title="A method the online brain wrote down for Qwen. Qwen only sees it once it's confirmed (a cloud test passes or you mark the mod working, without you rewriting its files)">from ${l.source==="deepseek"?"DeepSeek":"Venice"}${l.held_back?" · held back":""}</span>`:""}
+    <input class="grow" value="${esc(l.text)}" onchange="api('/api/memory/lesson',{id:'${l.id}',text:this.value})">
+    <span class="muted mono">${esc(l.engine)} · ${l.count}× · ${esc(l.source)}</span>
+    <button class="b" onclick="api('/api/memory/lesson',{id:'${l.id}',status:'${l.status==="off"?"confirmed":"off"}'}).then(loadMemory)">${l.status==="off"?"Use it":"Turn off"}</button>
+    <button class="b" onclick="if(confirm('Delete this lesson?'))api('/api/memory/lesson',{id:'${l.id}',action:'delete'}).then(loadMemory)">✕</button></div>`).join(""):'<span class="muted">No lessons yet. They appear as Qwen fixes crashes.</span>'}
+async function addLesson(){const t=val("l_new");if(!t)return;await api("/api/memory/lesson",{action:"add",text:t,kind:$("l_kind").value,engine:$("l_eng").value});$("l_new").value="";loadMemory()}
+async function memSettings(){await api("/api/memory/settings",{learn:$("m_learn").checked,auto_learn_after:parseInt(val("m_after"))||0});loadMemory()}
+async function addRule(){const t=val("m_new");if(!t)return;await api("/api/memory/rule",{action:"add",text:t,scope:$("m_scope").value});$("m_new").value="";loadMemory()}
+async function addNote(){const t=val("m_note");if(!t||!P)return;await api("/api/memory/note",{project:P,action:"add",text:t});$("m_note").value="";loadMemory()}
+// game style
+let GS=null,CANDS=[];
+async function loadStyle(withCands){if(!P)return;const d=await api(`/api/style?project=${encodeURIComponent(P)}${withCands?"&candidates=1":""}`);GS=d.config;
+  if(d.candidates)CANDS=d.candidates;
+  $("gs_uselora").checked=GS.use_lora!==false;$("gs_lscale").value=GS.lora_scale??0.9;$("gs_userefs").checked=GS.use_refs!==false;$("gs_rscale").value=GS.ref_strength??0.6;
+  const l=GS.lora;$("gs_status").innerHTML=(l?`Trained style: <b>${esc(l.trigger)}</b> on ${esc(l.base)} (${l.images} images, ${esc(l.trained)})`+(l.characters.length?` · characters: ${l.characters.map(c=>`<span class="chip" title="Usual look (added to prompts and checked): ${esc((c.look||[]).join(", ")||"none found (needs 4+ images of them alone)")}. Click to edit." onclick="editLook('${c.name.replace(/'/g,"\\'")}')">${esc(c.name)} ✎</span>`).join(" ")}`:"")+(l.base!==d.model?` <span style="color:var(--acc)">(trained for ${esc(l.base)}; switch the image model to use it)</span>`:""):'<span class="muted">No trained style yet.</span>')
+    +` · ${GS.train.length} image(s) selected for training · ${GS.refs.length}/4 style references`+(d.characters.length?` · characters: ${d.characters.map(esc).join(", ")}`:"");
+  renderCands()}
+async function loadChars(){const cs=await api("/api/characters?project="+encodeURIComponent(P));
+  $("gs_chars").innerHTML=cs.length?cs.map(c=>`<span class="chip" title="${esc(c.source)}: ${c.images.length} image(s)${c.original&&c.original!==c.name?" · "+esc(c.original):""}" onclick="addChar('${c.name.replace(/'/g,"\\'")}')">+ ${esc(c.name)} (${c.images.length})</span><span class="chip" title="rename" onclick="renChar('${c.name.replace(/'/g,"\\'")}')">✎</span>`).join("")
+    +` <button class="b" onclick="addChar()">Add all to training</button>`:'<span class="muted">No character map yet.</span>';
+  if(cs.length)loadStyle(true)}
+async function renChar(o){const n=prompt("Real name for "+o,o.replace(/^Unknown [A-Z]+ \(.*\)$/,""));if(!n||n===o)return;
+  await api("/api/characters/rename",{project:P,old:o,new:n});loadChars()}
+async function addChar(n){const r=await api("/api/characters/apply",{project:P,only:n?[n]:null,per_character:12});log(`Added ${r.added} image(s) to the training set${n?" for "+n:""}`);loadStyle(true)}
+function renderCands(){const f=val("gs_filter").toLowerCase();const sel=new Map((GS?GS.train:[]).map(t=>[t.path,t.character||""]));
+  const list=CANDS.filter(c=>!f||c.path.toLowerCase().includes(f)||sel.has(c.path)).slice(0,300);
+  $("gs_count").textContent=CANDS.length?`${CANDS.length} game images`:"";
+  $("gs_cands").innerHTML=list.map(c=>{const on=sel.has(c.path),ref=GS.refs.includes(c.path);
+    return `<figure class="${on?"sel":""}" title="${esc(c.path)} (${c.w}x${c.h})"><img loading="lazy" onclick="toggleTrain('${c.path.replace(/'/g,"\\'")}')" src="/api/game_image?project=${encodeURIComponent(P)}&path=${encodeURIComponent(c.path)}&thumb=160&key=${encodeURIComponent(KEY)}">
+      <div class="row" style="gap:4px;margin-top:4px"><button class="b" style="padding:2px 6px;${ref?"border-color:var(--acc);color:var(--acc)":""}" title="style reference" onclick="toggleRef('${c.path.replace(/'/g,"\\'")}')">★</button>
+      ${on&&(sel.get(c.path)||"")?`<button class="b" style="padding:2px 6px;${Object.values(GS.char_refs||{}).includes(c.path)?"border-color:var(--acc);color:var(--acc)":""}" title="use as the character's reference for the image check (what they must look like)" onclick="setCharRef('${c.path.replace(/'/g,"\\'")}')">👤</button>`:""}
+      ${on?`<input style="width:100%;font-size:11px;padding:3px" placeholder="character(s): Lumi, Aria" value="${esc(sel.get(c.path)||c.suggest||"")}" onchange="setChar('${c.path.replace(/'/g,"\\'")}',this.value)">`:`<span class="muted mono" style="font-size:10px;overflow:hidden">${esc(c.path.split("/").slice(-2).join("/"))}</span>`}</div></figure>`}).join("")||'<span class="muted">Click "Load game images" (run Prepare first for GameMaker sprites).</span>'}
+async function toggleTrain(p){const i=GS.train.findIndex(t=>t.path===p);if(i>=0)GS.train.splice(i,1);else{const c=CANDS.find(x=>x.path===p);GS.train.push({path:p,character:c&&c.suggest||""})}await saveStyle();}
+async function uncheckTrain(){if(!GS||!GS.train.length)return;const f=val("gs_filter").toLowerCase();
+  const drop=GS.train.filter(t=>!f||t.path.toLowerCase().includes(f));
+  if(!confirm(`Uncheck ${drop.length} training image(s)${f?` matching "${f}"`:""}? Their labels are cleared too; the character list stays.`))return;
+  const gone=new Set(drop.map(t=>t.path));GS.train=GS.train.filter(t=>!gone.has(t.path));
+  for(const [k,v] of Object.entries(GS.char_refs||{}))if(gone.has(v))delete GS.char_refs[k];
+  await saveStyle();renderCands()}
+async function setChar(p,v){const t=GS.train.find(t=>t.path===p);if(t)t.character=v.trim();await saveStyle()}
+async function editLook(n){const c=(GS.lora&&GS.lora.characters||[]).find(x=>x.name===n);if(!c)return;
+  const v=prompt(`${n}'s usual look: what they ALWAYS have (hair, eyes, body, outfit, accessories). It's added to prompts and the image check expects it. Leave out expressions and poses.`,(c.look||[]).join(", "));
+  if(v===null)return;const r=await api("/api/style/look",{project:P,name:n,look:v});log(`${n}: ${r.look.join(", ")||"(no usual look)"}`);loadStyle(false)}
+async function setCharRef(p){const t=GS.train.find(t=>t.path===p);const names=(t&&t.character||"").split(/[,;]/).map(x=>x.trim()).filter(Boolean);
+  if(names.length!==1){alert("Pick an image labelled with exactly one character");return}
+  GS.char_refs=GS.char_refs||{};GS.char_refs[names[0]]=p;await saveStyle();log(`${names[0]}: reference for the image check set`)}
+async function toggleRef(p){const i=GS.refs.indexOf(p);if(i>=0)GS.refs.splice(i,1);else if(GS.refs.length<4)GS.refs.push(p);else{alert("Up to 4 style references");return}await saveStyle()}
+async function saveStyle(){GS=await api("/api/style/save",{project:P,refs:GS.refs,train:GS.train,char_refs:GS.char_refs||{},use_lora:$("gs_uselora").checked,
+  lora_scale:parseFloat(val("gs_lscale"))||0.9,use_refs:$("gs_userefs").checked,ref_strength:parseFloat(val("gs_rscale"))||0.6});loadStyle(false)}
+async function trainStyle(){if(!GS||GS.train.length<5){alert("Select at least 5 game images (15-60 is best)");return}
+  const d=await api(`/api/style?project=${encodeURIComponent(P)}`);const w=(d.warnings||[]).map(x=>"⚠ "+x).join("\n");
+  if(!confirm((w?w+"\n\n":"")+`Train the game style on ${GS.train.length} images? Takes roughly 10-30 minutes on your GPU. If there isn't room next to Qwen, Qwen pauses until it's done.`))return;
+  job("/api/style/train",{project:P},()=>loadStyle(false))}
+// manga effects
+let FXK=[],FXSEL=new Set();
+async function loadFxKinds(){if(!FXK.length)FXK=(await api("/api/effects/kinds")).kinds;
+  $("fxkinds").innerHTML=FXK.map(k=>`<span class="chip" style="${FXSEL.has(k.id)?"border-color:var(--acc);color:var(--acc)":""}" onclick="FXSEL.has('${k.id}')?FXSEL.delete('${k.id}'):FXSEL.add('${k.id}');loadFxKinds()">${esc(k.label)}</span>`).join("")}
+function applyFx(){const src=val("fxsrc")||(SELART?"art/"+SELART:"");if(!src){alert("Click an image in the gallery or give a game image path");return}
+  if(!FXSEL.size){alert("Pick at least one effect");return}
+  const who=val("fxwho"),size=parseFloat(val("fxsize"))||1;
+  const fx=[...FXSEL].map(t=>{const e={type:t,size,style:$("fxstyle").value};if(who)e.who=who;if(t==="bubble"){e.text=val("fxtext")||"…";e.kind=$("fxbubble").value}return e});
+  job("/api/effects/apply",{project:P,source:src,effects:fx,mode:$("fxmode").value,characters:who?[who]:null},f=>{if(f)SELART=f;loadGal()})}
+// sound
+let GSND=[];
+// animate
+let ANST=null, ANQDONE=-1;
+async function loadAnim(){const s=await api("/api/anim/status");ANST=s;
+  $("anstatus").textContent=!s.available?("Animation unavailable: "+s.error):(s.downloaded?("Wan 2.2 ready"+(s.lightning?" (+ Lightning, fast mode)":" (no Lightning: fast mode runs the full steps)")):"Animation model not downloaded.");
+  $("andl").style.display=s.available&&!s.downloaded?"":"none";$("anhint").textContent=s.hint||"";
+  if(s.min_s){$("ansec").title=`${s.min_s} to ${s.max_s} seconds (${s.fps} frames a second)`}
+  const fs=await api("/api/art/list?project="+encodeURIComponent(P));const keep=[val("anstart"),val("anend")];
+  const opts=fs.map(f=>`<option value="art:${esc(f)}">${esc(f)}</option>`).join("");
+  $("anstart").innerHTML='<option value="">(pick from the Art gallery)</option>'+opts;$("anend").innerHTML='<option value="">(none: loop back to the start)</option>'+opts;
+  if(keep[0])$("anstart").value=keep[0];if(keep[1])$("anend").value=keep[1];anPrev();renderAnims();loadAnimQueue()}
+function anImg(ref){return ref&&ref.startsWith("art:")?"/api/art/file?project="+encodeURIComponent(P)+"&f="+encodeURIComponent(ref.slice(4)):""}
+function anPrev(){for(const [s,i] of [["anstart","anstartimg"],["anend","anendimg"]]){const u=anImg(val(s));$(i).style.display=u?"":"none";if(u)$(i).src=u}}
+function anEndFromStart(){const s=val("anstart");if(!s){alert("Pick a start picture from the Art gallery first");return}
+  tab("art");$("ainit").value=s;$("astr").value="0.45";$("aprompt").focus();log("Art: the start picture is set as the img2img picture. Describe the end pose with the same characters, generate, then pick it as the End in Animate.")}
+function makeAnim(){const start=val("anstartpath")||val("anstart");if(!start){alert("Pick a start picture");return}
+  const formats=["webm","sheet","gif","webp"].filter(f=>$("anf_"+f).checked);if(!formats.length){alert("Pick at least one thing to make");return}
+  const b={project:P,start,end:val("anend")||null,prompt:val("anprompt"),seconds:+val("ansec")||2,size:$("ansize").value,quality:$("anq").value,
+    seed:+val("anseed"),formats,sprite_frames:+val("anframes")||0,sprite_w:+val("anw")||0,sprite_h:+val("anh")||0,sheet_cols:+val("ancols")||0,colors:+val("ancol")||0,pixel:$("anpix").checked};
+  if($("anbg").value!=="")b.remove_bg=$("anbg").value==="1";
+  job("/api/anim/make",b,()=>renderAnims())}
+function anFile(f){return "/api/anim/file?project="+encodeURIComponent(P)+"&f="+encodeURIComponent(f)+"&key="+encodeURIComponent(KEY)}
+async function renderAnims(){const xs=await api("/api/anim/list?project="+encodeURIComponent(P));
+  $("anlist").innerHTML=xs.map(x=>{const f=x.files||{};const st=x.stem.replace(/'/g,"\\'");
+    const prev=f.webm?`<video src="${anFile(f.webm)}" autoplay loop muted playsinline style="max-width:100%;max-height:200px"></video>`:(f.gif?`<img src="${anFile(f.gif)}" style="max-height:200px">`:"");
+    const links=["webm","gif","webp","sheet"].filter(k=>f[k]).map(k=>`<a href="${anFile(f[k])}&dl=1">${k}</a>`).join(" · ");
+    return `<div class="card" style="margin:8px 0;padding:8px">${prev}<div class="muted" style="font-size:12px">${esc(x.prompt||"(no prompt)")} · ${esc(x.seconds)} s${x.loop?" · loop":""} · ${(f.frames||[]).length} sprite frames ${f.sheet_grid?"("+f.sheet_grid.join("×")+" sheet, "+f.sprite_fps+" fps)":""}</div>
+     <div class="row" style="margin-top:4px"><span class="grow">${links}</span><button class="b" onclick="placeAnim('${st}')">Place</button><button class="b" onclick="delAnim('${st}')">✕</button></div></div>`}).join("")||'<span class="muted">Nothing yet.</span>'}
+async function loadAnimQueue(){if(!P)return;let d;try{d=await api("/api/anim/queue?project="+encodeURIComponent(P))}catch(e){return}
+  const st=d.state||{};$("anqstate").textContent=st.running?(st.waiting?"waiting: "+st.waiting:"making them now"):(d.items.some(x=>x.status==="queued")?"queued":"nothing queued");
+  $("anqueue").innerHTML=d.items.slice().reverse().map(x=>{const k=x.kw||{};const col=x.status==="failed"?"var(--bad)":x.status==="done"?"var(--ok)":"var(--acc)";
+    return `<div class="row" style="border-top:1px solid var(--line);padding:4px 0;gap:6px"><b style="color:${col};min-width:60px">${esc(x.status)}</b>
+     <span class="grow" style="font-size:12px">${esc(k.start)} → ${esc(k.end||"(loop)")} · ${esc((k.prompt||"").slice(0,70))}${Object.keys(x.place||{}).length?" · to "+esc(Object.values(x.place).join(", ")):""}${x.status==="failed"?"<br><span class='muted'>"+esc(x.note||"")+"</span>":""}</span>
+     <span class="muted" style="font-size:11px">${esc(x.by||"")}</span>${x.status==="running"?"":`<button class="b" style="padding:1px 7px" onclick="anQRemove('${x.id}')">✕</button>`}</div>`}).join("")||'<span class="muted">Empty.</span>';
+  const nd=d.items.filter(x=>x.status==="done").length;if(nd!==ANQDONE){ANQDONE=nd;renderAnims()}}
+async function anQStart(){if(!confirm("Pause Qwen now and make the queued animations?"))return;await api("/api/anim/queue/start",{});loadAnimQueue()}
+async function anQRemove(id){await api("/api/anim/queue/remove",{project:P,id});loadAnimQueue()}
+setInterval(()=>{if(localStorage.getItem("ms_tab")==="animate")loadAnimQueue()},5000);
+async function placeAnim(st){const t=val("antarget")||prompt("Where should it go? movies/Intro.webm, img/pictures/Blink.png or sprite:spr_hero");if(!t)return;
+  const r=await api("/api/anim/place",{project:P,stem:st,target:t});log("Placed at "+r.path)}
+async function delAnim(st){if(!confirm("Delete this animation?"))return;await api("/api/anim/delete",{project:P,stem:st});renderAnims()}
+async function loadSound(){const s=await api("/api/sound/status");
+  $("sndstatus").innerHTML=s.downloaded?(s.available?'<span class="dot ok"></span>Stable Audio Open ready':"sound model downloaded; "+esc(s.error)):
+    `Sound model not downloaded. It's gated: first accept the license at <a href="${s.license}" target="_blank">${esc(s.license)}</a> (logged in with your HF account), then click Download.`;
+  $("snddl").style.display=s.downloaded?"none":"";$("sndhint").textContent=s.hint||"";
+  const l=await api("/api/sound/list?project="+encodeURIComponent(P));
+  $("sndlist").innerHTML=l.map(x=>`<div class="row" style="margin:4px 0"><audio controls preload="none" src="/api/sound/file?project=${encodeURIComponent(P)}&f=${encodeURIComponent(x.file)}&key=${encodeURIComponent(KEY)}"></audio>
+    <span class="grow muted" style="font-size:12px">${esc(x.prompt||x.file)} · ${x.seconds??"?"} s${x.loop?" · loop":""}</span>
+    <button class="b" onclick="placeSound('${x.file.replace(/'/g,"\\'")}')">Place</button><button class="b" onclick="delSound('${x.file.replace(/'/g,"\\'")}')">✕</button></div>`).join("")||'<span class="muted">Nothing yet.</span>'}
+function genSound(){if(!val("sprompt")){alert("Describe the sound");return}
+  job("/api/sound/generate",{project:P,prompt:val("sprompt"),seconds:+val("ssec")||2,count:+val("scount")||1,loop:$("sloop").checked,steps:+$("ssteps").value,target:val("starget")},()=>loadSound())}
+async function placeSound(f){const t=val("starget")||prompt("Where should it go? e.g. audio/se/Door_creak.ogg, game/audio/door.ogg or sound:snd_door");if(!t)return;
+  const r=await api("/api/sound/place",{project:P,file:f,target:t});log("Placed: "+r.paths.join(", "))}
+async function delSound(f){if(!confirm("Delete "+f+"?"))return;await api("/api/sound/delete",{project:P,file:f});loadSound()}
+async function loadGameSounds(){GSND=await api("/api/sound/game?project="+encodeURIComponent(P));renderGameSounds()}
+function renderGameSounds(){const f=val("sgfilter").toLowerCase();
+  $("sglist").innerHTML=GSND.filter(x=>!f||x.path.toLowerCase().includes(f)).slice(0,200).map(x=>`<div class="row" style="margin:3px 0">
+    <audio controls preload="none" style="height:28px" src="/api/sound/game_file?project=${encodeURIComponent(P)}&path=${encodeURIComponent(x.path)}&key=${encodeURIComponent(KEY)}"></audio>
+    <span class="mono grow" style="font-size:12px;cursor:pointer" title="use as target" onclick="$('starget').value='${x.path.replace(/'/g,"\\'")}'">${esc(x.path)}${x.kind==="gamemaker"&&!x.embedded?' <span class="muted">(in audio group file)</span>':""}</span></div>`).join("")||'<span class="muted">No sounds found (GameMaker: run Prepare).</span>'}
+// boot
+async function boot(){if(localStorage.getItem("ms_acheck")==="0")$("acheck").checked=false;if(localStorage.getItem("ms_planreview")==="0")$("planreview").checked=false;await status();await loadProjects();tab(localStorage.getItem("ms_tab")||"project");setInterval(status,15000)}
+(async()=>{const r=await fetch("/api/status",{headers:{"X-Key":KEY}});if(r.status===403)showLogin();else boot()})();
+</script>
+<div id="jobpanel" style="position:fixed;right:14px;bottom:14px;width:380px;max-height:60vh;overflow:auto;z-index:50;display:none"></div>
+</body>
+</html>

@@ -1,0 +1,20 @@
+# Never commit these: keys, projects and game files, models, generated media, Python caches
+__pycache__/
+*.pyc
+.env
+*.env
+key.txt
+projects/
+data/
+tools/godot/
+backups/
+venv/
+*.safetensors
+*.ckpt
+*.zip
+*.pck
+*.wasm
+*.mp4
+*.webm
+*.wav
+*.log
