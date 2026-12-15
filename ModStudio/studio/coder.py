@@ -1047,6 +1047,9 @@ def _turn(name, user_text, attach=None, images=None, think=True, extra_system=""
                     continue
                 chunks = ([first] if first is not None else [])
                 for kind, chunk in _chain(chunks, list_or_stream):
+                    if kind == "status":           # e.g. waiting out a 429 from an online brain
+                        yield {"t": "status", "v": chunk}
+                        continue
                     if kind == "finish":
                         finish = chunk
                         continue
@@ -1080,14 +1083,21 @@ def _turn(name, user_text, attach=None, images=None, think=True, extra_system=""
                 cutoff = True
                 yield {"t": "status", "v": "Qwen's reply was still cut off after continuing; any unfinished file in it "
                                            "is ignored. It'll be asked to use smaller EDITs."}
+        except llm.RateLimited as e:        # waited out several 429s already: stop with the reason
+            yield {"t": "error", "v": f"{e} Stopping this step."}
+            break
         except OSError as e:                # no output for STALL_SECONDS (or vLLM restarting): retry once
             stalls += 1
+            who = "Qwen" if local else llm.brain(name)["provider"]
             if stalls > 1:
-                yield {"t": "error", "v": f"Qwen stopped responding again ({e}). Stopping this step; check that "
-                                          "the model is running (Project tab status, or logs/vllm.log)."}
+                yield {"t": "error", "v": f"{who} stopped responding again ({e}). Stopping this step; " + (
+                    "check that the model is running (Project tab status, or logs/vllm.log)." if local else
+                    f"{who} may be down or overloaded: try again in a few minutes, or pick another model for this "
+                    "project (Project tab > Brain).")}
                 break
-            yield {"t": "status", "v": f"Qwen went quiet for {STALL_SECONDS // 60} min or the connection dropped "
-                                       f"({e}); retrying this round"}
+            yield {"t": "status", "v": f"{who} went quiet for "
+                                       f"{(STALL_SECONDS if local else ONLINE_STALL_SECONDS) // 60} min or the "
+                                       f"connection dropped ({e}); retrying this round"}
             time.sleep(5)
             continue
         if looped:

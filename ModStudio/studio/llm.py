@@ -81,7 +81,7 @@ def is_local(name=None):
     return brain(name)["kind"] == "qwen"
 
 
-def _post(path, payload, stream=False, timeout=None, b=None):
+def _post(path, payload, stream=False, timeout=None, b=None, rate_state=None):
     b = b or brain()
     remote = b["kind"] != "qwen"
     if remote:
@@ -95,16 +95,68 @@ def _post(path, payload, stream=False, timeout=None, b=None):
         data=json.dumps(payload).encode(),
         headers={"Content-Type": "application/json", "Authorization": f"Bearer {b['key']}"},
     )
+    state = rate_state if rate_state is not None else {"attempt": 0, "waited": 0.0}
+    while True:
+        try:
+            return urllib.request.urlopen(req, timeout=timeout or config.LLM_TIMEOUT)
+        except urllib.error.HTTPError as e:
+            if e.code != 429:
+                _raise_http(e, b, remote)
+            wait = _rate_wait(e, b, remote, state)          # raises RateLimited once the back-off is used up
+            if rate_state is not None:                      # the caller sleeps (and tells the user) and calls again
+                raise TooMany(wait, f"{b['provider']} said 429 Too Many Requests (rate limit or busy model); "
+                                    f"waiting {int(wait)}s, then trying again") from None
+            time.sleep(wait)
+
+
+# 429 "Too Many Requests": the provider is rate-limiting this key, or the model is busy. Wait what it asks for
+# (Retry-After), else back off step by step, then send the same request again.
+RATE_LIMIT_WAITS = (5, 15, 30, 60)       # back-off steps (seconds) when there's no Retry-After
+RATE_LIMIT_MAX_WAIT = 150                # give up after this much waiting in all
+
+
+class RateLimited(RuntimeError):
+    """The provider kept answering 429 after the whole back-off."""
+
+
+class TooMany(Exception):
+    """One 429: wait `wait` seconds and call again (raised only when the caller asked to do the waiting)."""
+    def __init__(self, wait, msg):
+        super().__init__(msg)
+        self.wait = wait
+
+
+def _retry_after(e):
     try:
-        return urllib.request.urlopen(req, timeout=timeout or config.LLM_TIMEOUT)
-    except urllib.error.HTTPError as e:
-        if remote and e.code in (401, 402, 403, 404):
-            why = {401: f"the {b['provider']} key was refused (check {b['key_env']})",
-                   402: f"your {b['provider']} account is out of credits",
-                   403: f"the {b['provider']} key isn't allowed this",
-                   404: f"{b['provider']} doesn't know the model {b['model']}"}[e.code]
-            raise RuntimeError(f"Model call failed: HTTP {e.code}: {why}") from None
-        raise
+        v = float((e.headers or {}).get("Retry-After") or 0)
+        return v if 0 < v <= 120 else 0
+    except (TypeError, ValueError):
+        return 0
+
+
+def _rate_wait(e, b, remote, state):
+    why = _http_reason(e)
+    if state["attempt"] >= len(RATE_LIMIT_WAITS) or state["waited"] >= RATE_LIMIT_MAX_WAIT:
+        who = f"{b['provider']} ({b['model']})" if remote else "The local model server"
+        raise RateLimited(f"{who} kept answering HTTP 429 Too Many Requests after waiting {int(state['waited'])}s"
+                          + (f" ({why})" if why and why != "Too Many Requests" else "") + ". It's limiting how often "
+                          "your key can call this model, or the model is overloaded. Wait a few minutes and try "
+                          "again" + (", or pick another model for this project (Project tab > Brain)." if remote
+                                     else ".")) from None
+    wait = min(_retry_after(e) or RATE_LIMIT_WAITS[state["attempt"]], RATE_LIMIT_MAX_WAIT - state["waited"])
+    state["attempt"] += 1
+    state["waited"] += wait
+    return wait
+
+
+def _raise_http(e, b, remote):
+    if remote and e.code in (401, 402, 403, 404):
+        why = {401: f"the {b['provider']} key was refused (check {b['key_env']})",
+               402: f"your {b['provider']} account is out of credits",
+               403: f"the {b['provider']} key isn't allowed this",
+               404: f"{b['provider']} doesn't know the model {b['model']}"}[e.code]
+        raise RuntimeError(f"Model call failed: HTTP {e.code}: {why}") from None
+    raise e
 
 
 def _remote_payload(p, model, kind="deepseek"):
@@ -274,7 +326,21 @@ def chat_stream(messages, temperature=None, max_tokens=None, think=True, extra=N
     # online models list many similar SEARCH/READ lines and think at length: only cut a real, long loop there
     guards = ({"think": LoopGuard(), "text": LoopGuard()} if is_local() else
               {"think": LoopGuard(size=300, repeats=12, window=30000), "text": LoopGuard(size=300, repeats=12, window=30000)})
-    with _busy(), _post("/chat/completions", payload, stream=True, timeout=timeout) as r:
+    with _busy():
+        state = {"attempt": 0, "waited": 0.0}
+        while True:
+            try:
+                r = _post("/chat/completions", payload, stream=True, timeout=timeout, rate_state=state)
+                break
+            except TooMany as t:                 # rate-limited: say so, wait, send the same request again
+                yield "status", str(t)
+                time.sleep(t.wait)
+        with r:
+            yield from _stream_guarded(r, in_think, guards)
+
+
+def _stream_guarded(r, in_think, guards):
+    if True:
         for kind, chunk in _stream_chunks(r, in_think):
             yield kind, chunk
             if kind == "finish":

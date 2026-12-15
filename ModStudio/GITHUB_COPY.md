@@ -1,7 +1,7 @@
-# Mod Studio V0.25.0: GitHub copy
+# Mod Studio V0.25.1: GitHub copy
 
 The full Mod Studio source (the studio in `studio/`, the Vast install and patch scripts, the Vast template, the tools
-and the tests). It's the same code as the V0.25.0 release zips. Use those zips to install on Vast; this copy is for
+and the tests). It's the same code as the V0.25.1 release zips. Use those zips to install on Vast; this copy is for
 keeping the code and its history.
 
 Not in this copy (and kept out by `.gitignore`): projects and game files, models, Godot itself (installed on the
@@ -21,7 +21,7 @@ git init -b main
 git config user.name "Walkerb09"
 git config user.email "<your-id>+Walkerb09@users.noreply.github.com"
 git add .
-git commit -m "Mod Studio V0.25.0"
+git commit -m "Mod Studio V0.25.1"
 git remote add origin https://github.com/Walkerb09/mod-studio.git
 git push -u origin main
 ```

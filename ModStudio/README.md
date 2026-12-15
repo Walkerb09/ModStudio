@@ -207,6 +207,14 @@ GameMaker code into data.win, and gives you the full game as one download. Push 
 HF repo to download them from there. Project work (settings, text, chat, mod files, art) is backed up
 to the HF dataset repo every 30 minutes when `MODSTUDIO_BACKUP_REPO` is set, and a fresh instance restores it automatically.
 
+## Online brains: rate limits (V0.25.1)
+
+When an online brain (Refuseless or Venice) answers **HTTP 429 Too Many Requests**, meaning your key is calling the
+model too often or the model is overloaded, Mod Studio now waits as long as the provider asks (or backs off 5 s, 15 s,
+30 s, 60 s), shows "waiting Ns" in the Build tab, and sends the same request again. If it still gets 429 after about
+2½ minutes, the step stops with a message naming the provider and model; wait a few minutes or pick another model
+(Project tab > Brain). Errors from online brains no longer blame Qwen or point at the vLLM log.
+
 ## Make a game (Godot)
 
 The **🎮 Make a game** tab builds new games from scratch with [Godot](https://godotengine.org) 4.7.2 (free, open
