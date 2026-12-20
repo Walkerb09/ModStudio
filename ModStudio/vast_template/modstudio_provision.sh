@@ -94,6 +94,9 @@ mkdir -p /workspace/modstudio
   [ -n "${MODSTUDIO_PORTAL_PORT:-}" ] && echo "MODSTUDIO_PORTAL_PORT=$MODSTUDIO_PORTAL_PORT"
   [ -n "${REFUSELESS_API_KEY:-}" ] && echo "REFUSELESS_API_KEY=$REFUSELESS_API_KEY"   # optional: DeepSeek online
   [ -n "${VENICE_API_KEY:-}" ] && echo "VENICE_API_KEY=$VENICE_API_KEY"               # optional: Venice online
+  [ -n "${BRAVE_API_KEY:-}" ] && echo "BRAVE_API_KEY=$BRAVE_API_KEY"                 # optional: Brave web search
+  [ -n "${MODSTUDIO_GPU_UTIL:-}" ] && echo "MODSTUDIO_GPU_UTIL=$MODSTUDIO_GPU_UTIL"     # optional: vLLM's GPU share
+  [ -n "${MODSTUDIO_CTX:-}" ] && echo "MODSTUDIO_CTX=$MODSTUDIO_CTX"                   # optional: vLLM's context
   true
 } > /workspace/modstudio/vast.env
 chmod 600 /workspace/modstudio/vast.env

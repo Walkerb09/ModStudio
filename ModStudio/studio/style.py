@@ -682,6 +682,7 @@ def train(name, log=print, cancel=None, progress=None, steps=None):
     try:
         mid = art.model_id(name)
         m = art.MODELS[mid]
+        art.anima_only_txt(mid, "game-style training (the trainer makes SDXL LoRAs)")
         if not art.downloaded(mid):
             raise RuntimeError(f"{m['label']} isn't downloaded yet (Art tab > Download)")
         log(f"Preparing the training set for {m['label']} ...")

@@ -207,6 +207,58 @@ GameMaker code into data.win, and gives you the full game as one download. Push 
 HF repo to download them from there. Project work (settings, text, chat, mod files, art) is backed up
 to the HF dataset repo every 30 minutes when `MODSTUDIO_BACKUP_REPO` is set, and a fresh instance restores it automatically.
 
+## Anima Aesthetic loading fix (V0.25.6)
+
+The Aesthetic conversion is packaged for SD.Next (its setup names a pipeline diffusers doesn't have), so it now runs
+on the official Anima Base pipeline with only its fine-tuned transformer weights swapped in. Picking it downloads
+Base (if missing) plus just Aesthetic's `transformer` folder. Errors now show the diffusers version and only suggest
+upgrading when diffusers really lacks Anima.
+
+## Anima LoRAs (V0.25.5)
+
+Anima projects can now use **Anima LoRAs** (Civitai base model "Anima", made for ComfyUI): upload one on the Art tab's
+LoRA card (or paste a link, or let Qwen find one with `LORASEARCH` on an Anima project). The studio tells Anima and
+SDXL LoRAs apart and only uses the right kind for the project's model. Tick **always on** for a style LoRA that should
+apply to every Anima image; character LoRAs apply when you name the character, with their trigger words.
+
+The LoRA is blended into the model's weights the way ComfyUI does it (diffusers' own Cosmos layer names), and the
+originals are kept so a different set of LoRAs never needs a model reload. To check how a file maps without a GPU:
+`/workspace/modstudio/venv/bin/python -m studio.anima_lora check /path/to/lora.safetensors` (run from
+`/workspace/modstudio/app`).
+
+## Anima 1.0 image models (V0.25.4)
+
+The Art tab (and Qwen's `ARTMODEL`) can now pick **Anima 1.0 Base** (`anima`, the official diffusers release
+circlestone-labs/Anima-Base-v1.0-Diffusers) or **Anima 1.0 Aesthetic** (`anima_aesthetic`, a community diffusers
+conversion; nicer default look). Anima is a 2B anime/illustration model (CircleStone Labs + Comfy Org, built on NVIDIA
+Cosmos-Predict2 with a Qwen3 text encoder): Danbooru-style tags, plain English, or both; artist tags need an `@`.
+
+- **Text-to-image only.** It isn't SDXL, so SDXL LoRAs, style training, style reference images, pose / line-art
+  layouts, img2img and inpainting don't work with it: those give a clear "switch to NoobAI" message. (Anima's own
+  LoRAs work from V0.25.5.)
+- **Online LoRAs are unchanged** for NoobAI / Illustrious / SDXL / Pony; `LORASEARCH` on an Anima project tells Qwen
+  to switch the project to NoobAI first.
+- Needs diffusers 0.39 or newer (new installs get it). On an existing instance:
+  `/workspace/modstudio/venv/bin/python -m pip install -U diffusers && supervisorctl restart modstudio`.
+- License: CircleStone Labs Non-Commercial (the model weights); generated images can be used for anything.
+
+## Brave web search and install fixes (V0.25.3)
+
+- **Brave Search:** add `BRAVE_API_KEY` to your Vast account's environment variables (or to
+  `/workspace/modstudio/vast.env` on a running instance, then `supervisorctl restart modstudio`) and Qwen's web research
+  uses Brave's Search API. Without a key, or if Brave fails, it uses DuckDuckGo as before. The key is only sent to Brave.
+- **48 GB GPUs (L40S, A6000, RTX 6000 Ada):** vLLM now gets 80% of the GPU (was 74%), so the 27B model loads with its
+  full 64K context. Override with `MODSTUDIO_GPU_UTIL` / `MODSTUDIO_CTX` (Vast variables are now passed through too).
+- **Install:** font downloads have time limits, so one slow download can't freeze the install.
+- **check_ready.py** looks for the model where the installer puts it (no more false "0 files").
+- **Godot install** shows download progress for the templates, and a second click says it's already installing.
+
+## GLM 5.3 on Refuseless (V0.25.2)
+
+Project tab > Brain > **Refuseless** now also offers **GLM 5.3, uncensored** (Z.ai's flagship, strongest at coding and
+long agent work, about 5x DeepSeek's price) and **GLM 5.3 Flash, uncensored**. Both are abliterated, like the
+DeepSeek models there, and use the same `REFUSELESS_API_KEY`.
+
 ## Online brains: rate limits (V0.25.1)
 
 When an online brain (Refuseless or Venice) answers **HTTP 429 Too Many Requests**, meaning your key is calling the

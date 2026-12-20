@@ -74,6 +74,42 @@ MODELS = {
                        "For a 3D-game CG look add '3d render, cg, glossy skin, dramatic lighting'.",
     },
 }
+# Anima (CircleStone Labs + Comfy Org): a 2B Cosmos-Predict2 model with a Qwen3 text encoder, not SDXL. Text-to-image
+# only here, with Anima LoRAs (anima_lora.py): SDXL LoRAs, IP-Adapter style references, ControlNet layouts, img2img and inpainting don't fit it.
+# CircleStone Labs Non-Commercial License (the weights; generated images may be used for anything).
+_ANIMA_COMMON = {
+    "family": "anima", "variant": None, "allow": None, "weights": "transformer/*.safetensors",
+    "steps": 30, "cfg": 4.5, "sampler": None, "pixel_lora": False,
+    "quality": "masterpiece, best quality",
+    "negative": "worst quality, low quality, blurry, jpeg artifacts, watermark, signature, text, bad anatomy, "
+                "bad hands",
+    "prompt_hint": "Anima (anime / illustration): write lowercase Danbooru-style tags with spaces instead of "
+                   "underscores (e.g. '1girl, silver hair, long hair, white dress, smile, upper body, looking at "
+                   "viewer'), plain English sentences, or both. Artist tags need an @ prefix. It takes Anima LoRAs "
+                   "(Civitai base model 'Anima'; LORASEARCH finds them on an Anima project), not SDXL ones, and draws "
+                   "new images from a prompt only: no img2img, inpainting or pose/line-art layouts (switch the "
+                   "project to NoobAI for those).",
+}
+MODELS["anima"] = dict(_ANIMA_COMMON, label="Anima 1.0 Base (anime, text-to-image only)",
+                       repo="circlestone-labs/Anima-Base-v1.0-Diffusers")
+# The Aesthetic diffusers conversion is packaged for SD.Next (its model_index.json names a pipeline diffusers doesn't
+# have), so it runs on the official Base pipeline with only its fine-tuned transformer weights swapped in.
+MODELS["anima_aesthetic"] = dict(_ANIMA_COMMON, label="Anima 1.0 Aesthetic (anime, text-to-image only)",
+                                 repo="CalamitousFelicitousness/Anima-1.0-Aesthetic-Diffusers",
+                                 allow=["transformer/*"], base="anima")
+
+
+def is_anima(mid):
+    return MODELS.get(mid, {}).get("family") == "anima"
+
+
+def anima_only_txt(mid, what):
+    """Raise a clear message when an SDXL-only feature meets an Anima project."""
+    if is_anima(mid):
+        raise RuntimeError(f"{MODELS[mid]['label']} can't do {what}: it only draws new images from a prompt. Switch "
+                           "this project to NoobAI-XL (Art tab, or ARTMODEL noobai) for that.")
+
+
 STYLE = {
     "pixel": "pixel art, clean pixels, limited palette, game sprite, crisp edges",
     "rpg_portrait": "anime style character portrait, bust shot, game dialogue face art, clean lineart",
@@ -109,14 +145,19 @@ def downloaded(mid):
     import os
     hub = Path(os.environ.get("HF_HOME", "/workspace/.cache/huggingface")) / "hub"
     snap = hub / ("models--" + MODELS[mid]["repo"].replace("/", "--")) / "snapshots"
-    return snap.exists() and any(snap.rglob("unet/*.safetensors"))
+    have = snap.exists() and any(snap.rglob(MODELS[mid].get("weights", "unet/*.safetensors")))
+    return have and (not MODELS[mid].get("base") or downloaded(MODELS[mid]["base"]))
 
 
 def download(mid, log=print):
     from huggingface_hub import snapshot_download
     m = MODELS[mid]
-    log(f"Downloading {m['label']} ({m['repo']}) ...")
-    snapshot_download(m["repo"], allow_patterns=m["allow"], token=config.HF_TOKEN or None)
+    if m.get("base") and not downloaded(m["base"]):
+        log(f"{m['label']} runs on {MODELS[m['base']]['label']}'s pipeline: downloading that first")
+        download(m["base"], log)
+    log(f"Downloading {m['label']} ({m['repo']}" + (", its transformer only" if m.get("base") else "") + ") ...")
+    snapshot_download(m["repo"], allow_patterns=m["allow"], token=config.HF_TOKEN or None,
+                      ignore_patterns=["*.md", "*.png", "*.jpg", "*.json.bak"] if m["allow"] is None else None)
     log("Downloaded.")
     return mid
 
@@ -127,11 +168,17 @@ def _load(kind, mid="sdxl"):
         if _pipes.get("model") == mid and kind in _pipes:
             return _pipes[kind]
         import torch
-        from diffusers import AutoPipelineForImage2Image, AutoPipelineForText2Image
         if _pipes.get("model") != mid:
             _pipes.clear()
             torch.cuda.empty_cache()
         m = MODELS[mid]
+        if is_anima(mid):
+            if kind != "txt":
+                anima_only_txt(mid, {"img": "img2img (restyling an existing image)",
+                                     "inpaint": "inpainting (repainting part of an image)"}.get(kind, kind))
+            _pipes["txt"], _pipes["model"] = _load_anima(m), mid
+            return _pipes["txt"]
+        from diffusers import AutoPipelineForImage2Image, AutoPipelineForText2Image
         if "txt" not in _pipes:
             kw = dict(torch_dtype=torch.float16, use_safetensors=True)
             if m["variant"]:
@@ -165,6 +212,96 @@ def _load(kind, mid="sdxl"):
             from diffusers import AutoPipelineForInpainting
             _pipes["inpaint"] = AutoPipelineForInpainting.from_pipe(_pipes["txt"])
         return _pipes[kind]
+
+
+def _load_anima(m):
+    """Anima through diffusers' modular pipeline (the official Base diffusers release). A model with a "base" (the
+    Aesthetic conversion) loads the base's pipeline and swaps in its own fine-tuned transformer. Never runs code from
+    a model repo (no trust_remote_code)."""
+    import torch
+    import diffusers
+    ver = getattr(diffusers, "__version__", "?")
+    repo = MODELS[m["base"]]["repo"] if m.get("base") else m["repo"]
+    try:
+        pipe = diffusers.ModularPipeline.from_pretrained(repo)
+        pipe.load_components(torch_dtype=torch.bfloat16)
+    except Exception as e:  # noqa: BLE001
+        old = not hasattr(diffusers, "AnimaModularPipeline")
+        raise RuntimeError(f"couldn't load Anima's pipeline from {repo} (diffusers {ver}): {str(e)[:300]}" + (
+            ". This diffusers has no Anima support: /workspace/modstudio/venv/bin/python -m pip install -U diffusers, "
+            "then supervisorctl restart modstudio" if old else "")) from None
+    if m.get("base"):
+        try:
+            tr = diffusers.CosmosTransformer3DModel.from_pretrained(m["repo"], subfolder="transformer",
+                                                                     torch_dtype=torch.bfloat16)
+            pipe.update_components(transformer=tr)
+        except Exception as e:  # noqa: BLE001
+            raise RuntimeError(f"couldn't swap in {m['label']}'s weights from {m['repo']} (diffusers {ver}): "
+                               f"{str(e)[:300]}. Anima 1.0 Base still works: pick it on the Art tab.") from None
+    pipe.to("cuda")
+    pipe._ms_has_pixel = False
+    return pipe
+
+
+def _images(out):
+    """The images from a (classic or modular) pipeline's output."""
+    for get in (lambda o: o.images, lambda o: o["images"], lambda o: o.get("images"), lambda o: o.values["images"]):
+        try:
+            v = get(out)
+            if v:
+                return v
+        except Exception:  # noqa: BLE001
+            continue
+    if isinstance(out, (list, tuple)) and out:
+        return list(out)
+    raise RuntimeError("the image model returned no images")
+
+
+def _generate_anima(name, mid, prompt, style, width, height, steps, guidance, seed, count, out_w, out_h, remove_bg,
+                    colors, negative, characters, say):
+    import torch
+    m = MODELS[mid]
+    from . import anima_lora, charlora
+    chars = charlora.for_characters(name, characters, arch="anima")
+    sdxl_only = [m["name"] for m in charlora.for_characters(name, characters, arch="sdxl")
+                 if not any(a["name"].lower() == m["name"].lower() for a in chars)]
+    if sdxl_only and not chars:
+        anima_only_txt(mid, f"SDXL character LoRAs ({', '.join(sdxl_only)}); upload an Anima version of the LoRA, or")
+    if sdxl_only:
+        say("skipping SDXL LoRAs on Anima: " + ", ".join(sdxl_only))
+    use = chars + [m for m in charlora.always_on(name, "anima") if m not in chars]
+    from . import style as gstyle
+    if gstyle.lora_for(name, mid)[0] or gstyle.ref_images(name)[0]:
+        say("Anima: skipping this project's trained style / style reference images (they're made for SDXL models)")
+    full = build_prompt(prompt, style, mid)
+    trig = [t for m in use for t in charlora.prompt_tags(m, one=len(chars) == 1 and m in chars)]
+    if trig:
+        full = ", ".join(dict.fromkeys(trig)) + ", " + full
+    neg = ", ".join(x for x in (negative, m["negative"]) if x)
+    steps, guidance = int(steps or m["steps"]), float(guidance or m["cfg"])
+    W, H = (max(512, min(1536, int(v))) // 16 * 16 for v in (width, height))
+    if _pipes.get("model") != mid:
+        say(f"loading the image model ({m['label']}); the first image takes 1-2 minutes")
+    pipe = _load("txt", mid)
+    anima_lora.apply(pipe, [(m["file"], m["weight"]) for m in use], say)
+    seed = int(seed) if int(seed) >= 0 else int(time.time()) % 2**31
+    d = projects.pdir(name) / "art"
+    d.mkdir(exist_ok=True)
+    files = []
+    for i in range(int(count)):
+        s_ = seed + i
+        gen = torch.Generator("cuda").manual_seed(s_)
+        say(f"image {i + 1}/{int(count)}: {steps} steps (Anima)")
+        kw = dict(prompt=full, negative_prompt=neg, num_inference_steps=steps, guidance_scale=guidance,
+                  width=W, height=H, generator=gen)
+        img = _images(_oom_retry(lambda: pipe(**kw), say, None))[0]
+        img = post(img, out_w, out_h, remove_bg, int(colors), pixel=(style == "pixel"))
+        fn = _unique(d, s_)
+        img.save(d / fn)
+        (d / (fn + ".json")).write_text(json.dumps({"prompt": prompt, "style": style, "seed": s_, "model": mid,
+                                                    "size": [W, H]}, ensure_ascii=False))
+        files.append(fn)
+    return files
 
 
 def status():
@@ -338,6 +475,13 @@ def generate(name, prompt, style="pixel", width=1024, height=1024, steps=None, g
     mid = model if model in MODELS else model_id(name)
     if not downloaded(mid):
         raise RuntimeError(f"{MODELS[mid]['label']} isn't downloaded yet (Art tab > Download)")
+    if is_anima(mid):
+        if init_image is not None:
+            anima_only_txt(mid, "img2img (restyling an existing image)")
+        if layout_spec and layout_spec.get("layout"):
+            say("Anima: pose / line-art layouts need NoobAI; drawing from the prompt alone")
+        return _generate_anima(name, mid, prompt, style, width, height, steps, guidance, seed, count, out_w, out_h,
+                               remove_bg, colors, negative, characters, say)
     import torch
     from PIL import Image
     m = MODELS[mid]
@@ -353,7 +497,9 @@ def generate(name, prompt, style="pixel", width=1024, height=1024, steps=None, g
         full = prefix + ", " + full
     lora_file, lora_scale = (None, 0) if plain else gstyle.lora_for(name, mid)
     from . import charlora
-    imported = charlora.for_characters(name, characters)
+    imported = charlora.for_characters(name, characters, arch="sdxl")
+    if charlora.for_characters(name, characters, arch="anima"):
+        say("skipping Anima LoRAs: this project draws with an SDXL-family model")
     if imported:
         say("imported character LoRA: " + ", ".join(f"{m['name']} ({m['weight']:g})" for m in imported))
         if lora_file and lora_scale > STACKED_STYLE_SCALE:

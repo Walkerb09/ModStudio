@@ -783,7 +783,8 @@ class Req(BaseHTTPRequestHandler):
                     left -= len(chunk)
             self._consumed = n
             m = charlora.add(q.get("name") or Path(q["file"]).stem, tmp, q.get("triggers"), q.get("look"),
-                             q.get("weight") or 0.8, source=f"upload: {Path(q['file']).name}", log=lambda *_: None)
+                             q.get("weight") or 0.8, source=f"upload: {Path(q['file']).name}", log=lambda *_: None,
+                             always=str(q.get("always", "")).lower() in ("1", "true", "yes", "on"))
         finally:
             try:
                 os.unlink(tmp)
@@ -839,7 +840,7 @@ class Req(BaseHTTPRequestHandler):
         from . import charlora
         b = self.body()
         m = charlora.update(b["slug"], triggers=b.get("triggers"), look=b.get("look"), weight=b.get("weight"),
-                            name=b.get("name"))
+                            name=b.get("name"), always=b.get("always"))
         if b.get("project") is not None and "enabled" in b:
             charlora.set_enabled(b["project"], m["slug"], bool(b["enabled"]))
         self.send(m)

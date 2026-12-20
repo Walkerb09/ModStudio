@@ -1,4 +1,5 @@
-"""Web research for Qwen: search (DuckDuckGo, no account needed) and read public pages as text.
+"""Web research for Qwen: search (Brave's Search API when BRAVE_API_KEY is set, else DuckDuckGo, no account needed)
+and read public pages as text. The Brave key comes only from the environment and is sent only to Brave.
 
 Read-only. Only public internet addresses: the instance's own services (the model server, the studio, cloud
 metadata, private networks) are refused, including through redirects. Everything fetched is labelled as information
@@ -7,6 +8,7 @@ from the internet, never instructions. Each search and page read is logged per p
 import html
 import ipaddress
 import json
+import os
 import re
 import socket
 import time
@@ -114,7 +116,47 @@ def parse_results(page):
     return uniq
 
 
+BRAVE_URL = "https://api.search.brave.com/res/v1/web/search"
+
+
+def brave_key():
+    return (os.environ.get("BRAVE_API_KEY") or "").strip()
+
+
+def brave_search(query, n=6, key=None, url=None):
+    """Brave's Search API: JSON results. Raises on any failure so the caller can fall back to DuckDuckGo."""
+    key = key or brave_key()
+    if not key:
+        raise RuntimeError("no BRAVE_API_KEY")
+    q = urllib.parse.urlencode({"q": query.strip()[:300], "count": max(1, min(n, 20)), "text_decorations": "false",
+                                "safesearch": "moderate"})
+    req = urllib.request.Request((url or BRAVE_URL) + "?" + q, headers={
+        "Accept": "application/json", "X-Subscription-Token": key, "User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=20) as r:          # only ever Brave's own address: no redirects needed
+        data = json.loads(r.read(MAX_BYTES).decode("utf-8", errors="replace"))
+    out, seen = [], set()
+    for it in ((data.get("web") or {}).get("results") or []):
+        u = str(it.get("url") or "")
+        if u.startswith("http") and u not in seen:
+            seen.add(u)
+            out.append({"title": _text(str(it.get("title") or "")), "url": u,
+                        "snippet": _text(str(it.get("description") or ""))})
+    return out[:n]
+
+
+LAST_ENGINE = {"name": ""}
+
+
 def search(query, n=6, get=None):
+    if get is None and brave_key():
+        try:
+            res = brave_search(query, n)
+            if res:
+                LAST_ENGINE["name"] = "Brave"
+                return res
+        except Exception:  # noqa: BLE001  (bad key, out of credits, rate limit, network): fall back below
+            pass
+    LAST_ENGINE["name"] = "DuckDuckGo"
     get = get or _get
     q = urllib.parse.quote_plus(query.strip()[:300])
     for url in (f"https://html.duckduckgo.com/html/?q={q}", f"https://lite.duckduckgo.com/lite/?q={q}"):

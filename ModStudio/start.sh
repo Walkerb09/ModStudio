@@ -41,7 +41,7 @@ NGPU=$(nvidia-smi -L 2>/dev/null | wc -l)
 case "$VRAM_MB" in ''|*[!0-9]*) echo "$(date -u '+%F %T') can't read the GPU (nvidia-smi failed); retrying in 30 s"; sleep 30; exit 1 ;; esac
 EXTRA=()
 if   [ "$VRAM_MB" -ge 80000 ]; then UTIL=0.72; CTX=131072                                   # 96 GB: BF16, long context
-elif [ "$VRAM_MB" -ge 44000 ]; then UTIL=0.74; CTX=65536;  EXTRA+=(--quantization fp8)      # 48 GB: FP8
+elif [ "$VRAM_MB" -ge 44000 ]; then UTIL=0.80; CTX=65536;  EXTRA+=(--quantization fp8)      # 48 GB: FP8 (0.74 left too little KV cache for 64K)
 else UTIL=0.88; CTX=16384; EXTRA+=(--quantization fp8); export MODSTUDIO_NO_ART=1; fi
 [ "$NGPU" -gt 1 ] && EXTRA+=(--tensor-parallel-size "$NGPU") && UTIL=0.80
 UTIL="${MODSTUDIO_GPU_UTIL:-$UTIL}"; CTX="${MODSTUDIO_CTX:-$CTX}"; export MODSTUDIO_CTX="$CTX"

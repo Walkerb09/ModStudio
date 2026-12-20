@@ -25,7 +25,7 @@ SDXL_BASES = ("illustrious", "noobai", "sdxl", "pony")
 APPROVAL_WAIT = 30 * 60
 
 DOCS = """- ART PIPELINE tools (character swaps and art that matches the game; each runs right away and reports back):
-  <<<LORASEARCH kaguya shinomiya>>>        search Civitai for character LoRAs (SDXL / Illustrious / NoobAI / Pony,
+  <<<LORASEARCH kaguya shinomiya>>>        search Civitai for character LoRAs (SDXL / Illustrious / NoobAI / Pony, or Anima ones on an Anima project,
                                             safe-for-work only); shows candidates with previews, numbered
   <<<LORAPROPOSE {"pick": 2, "name": "Kaguya", "triggers": "shinomiya kaguya", "look": "black hair, red eyes,
      folded ponytail, school uniform", "weight": 0.8, "why": "Illustrious, 40k downloads, previews match the anime"}>>>
@@ -116,8 +116,12 @@ def _safe_img(img):
     return str(img.get("nsfw", "None")).lower() in ("none", "false", "")
 
 
-def search_civitai(query, get=None, limit=6):
-    """-> [{"n", "name", "version", "base", "triggers", "downloads", "url", "file_mb", "preview"}] (SFW, SDXL family)"""
+ANIMA_BASES = ("anima",)
+
+
+def search_civitai(query, get=None, limit=6, bases=SDXL_BASES):
+    """-> [{"n", "name", "version", "base", "triggers", "downloads", "url", "file_mb", "preview"}] (SFW; SDXL family,
+    or Anima with bases=ANIMA_BASES)"""
     get = get or _get
     q = urllib.parse.urlencode({"query": query, "types": "LORA", "nsfw": "false", "sort": "Most Downloaded",
                                 "limit": 20})
@@ -128,7 +132,7 @@ def search_civitai(query, get=None, limit=6):
             continue
         for v in it.get("modelVersions") or []:
             base = str(v.get("baseModel") or "")
-            if not base.lower().startswith(SDXL_BASES):
+            if not base.lower().startswith(bases):
                 continue
             files = [f for f in v.get("files") or [] if str(f.get("name", "")).lower().endswith(".safetensors")]
             if not files:
@@ -139,7 +143,7 @@ def search_civitai(query, get=None, limit=6):
                         "url": f"https://civitai.com/models/{it.get('id')}?modelVersionId={v.get('id')}",
                         "file_mb": round(max(f.get("sizeKB") or 0 for f in files) / 1024),
                         "preview": imgs[0]["url"] if imgs else None})
-            break                                       # newest SDXL-family version of each model
+            break                                       # newest matching version of each model
         if len(out) >= limit:
             break
     return out
@@ -248,11 +252,15 @@ def t_lorasearch(name, arg, ctx):
     if not web.enabled():
         return "LORASEARCH needs web access: the user can turn on 'Let Qwen search the web' in the Memory tab. Until " \
                "then use CHARSET to build a training set instead."
-    res = search_civitai(arg.strip(), get=ctx.get("get"))
+    from . import art
+    anima = art.is_anima(art.model_id(name))
+    res = search_civitai(arg.strip(), get=ctx.get("get"), bases=ANIMA_BASES if anima else SDXL_BASES)
     (_work(name) / "last_search.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
+    family = "Anima" if anima else "SDXL-family"
     if not res:
-        return f"LORASEARCH {arg}: no SFW SDXL-family character LoRAs found. Try other spellings, or use CHARSET."
-    lines = [f"LORASEARCH {arg}: {len(res)} candidates (previews attached in order, where available):"]
+        return (f"LORASEARCH {arg}: no SFW {family} character LoRAs found. Try other spellings" +
+                (", or ARTMODEL noobai (far more SDXL LoRAs exist), or use CHARSET." if anima else ", or use CHARSET."))
+    lines = [f"LORASEARCH {arg}: {len(res)} {family} candidates (previews attached in order, where available):"]
     for r in res:
         lines.append(f"  {r['n']}. {r['name']} [{r['version']}] base {r['base']}, {r['downloads']} downloads, "
                      f"{r['file_mb']} MB, triggers: {', '.join(r['triggers'][:6]) or '(none listed)'}")

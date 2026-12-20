@@ -22,7 +22,8 @@ copy that URL. (A "secret" gist is unlisted but readable by link, which is what 
 **3. Add your token to Vast once.** If you did this for the Director, it's already there. Otherwise cloud.vast.ai →
 **Account** → **Environment Variables**: add `HF_TOKEN` with your token. Optional: add `REFUSELESS_API_KEY` (Refuseless) and/or
 `VENICE_API_KEY` (Venice) to let projects use an uncensored online model instead of the local Qwen (Project tab →
-Brain). Like `HF_TOKEN`, it lives only
+Brain). Optional: add `BRAVE_API_KEY` (Brave Search API) so Qwen's web research uses Brave instead of
+DuckDuckGo, which sometimes blocks searches from cloud servers. Like `HF_TOKEN`, it lives only
 in your Vast account, never in the template or a repo.
 
 **4. Make the template.** Vast → **Templates** → find the **PyTorch** template (`vastai/pytorch`) → **Edit** (this saves a

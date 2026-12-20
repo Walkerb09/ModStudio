@@ -287,7 +287,7 @@ get_font() {   # get_font <file name> <url> [<url> ...]: first URL that download
   local name="$1"; shift
   [ -s "$TOOLS/fonts/$name" ] && return 0
   for u in "$@"; do
-    if curl -sSfL "$u" -o "/tmp/$name" 2>/dev/null && \
+    if curl -sSfL --connect-timeout 15 --max-time 180 --retry 2 "$u" -o "/tmp/$name" 2>/dev/null && \
        "$VENV/bin/python" -c "import sys; from PIL import ImageFont; ImageFont.truetype(sys.argv[1], 16)" "/tmp/$name" 2>/dev/null; then
       mv "/tmp/$name" "$TOOLS/fonts/$name"; echo "font: $name"; return 0
     fi

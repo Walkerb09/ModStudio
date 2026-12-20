@@ -14,10 +14,12 @@ THINK_RE = re.compile(r"<think>.*?</think>\s*", re.S)
 
 # --- which brain answers: the local Qwen (vLLM) or an online uncensored model, chosen per project ---------------------
 # Only uncensored models are offered online: the standard ones keep refusing.
-# Refuseless: DeepSeek V4.1 Flash, abliterated.
+# Refuseless: abliterated (uncensored) DeepSeek V4.1 Flash and GLM 5.3. Its original-weights models are left out.
 DEEPSEEK_MODELS = {
     "deepseek-v4.1-flash-abliterated": "DeepSeek V4.1 Flash, uncensored (default)",
     "deepseek-v4.1-flash-abliterated-fast": "DeepSeek V4.1 Flash, uncensored, fast",
+    "glm-5.3-abliterated": "GLM 5.3, uncensored (strongest, ~5x the price)",
+    "glm-5.3-flash-abliterated": "GLM 5.3 Flash, uncensored",
 }
 DEEPSEEK_DEFAULT = "deepseek-v4.1-flash-abliterated"
 ONLINE_MAX_TOKENS = int(os.environ.get("MODSTUDIO_ONLINE_MAX_TOKENS", "32768"))    # room for one reply (thinking incl.)

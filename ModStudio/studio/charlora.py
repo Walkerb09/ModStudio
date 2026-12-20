@@ -65,8 +65,11 @@ def inspect(path):
     keys = list(tensors)
     low = [k.lower() for k in keys]
     lora = any(("lora" in k) or ("alpha" in k) or (".down" in k) or ("_a.weight" in k) for k in low)
+    from . import anima_lora
     if any(x in k for k in low for x in ("double_blocks", "single_blocks", "single_transformer_blocks")):
         arch = "flux"
+    elif anima_lora.looks_like_anima(keys, meta):
+        arch = "anima"
     elif any(("te2" in k) or ("text_encoder_2" in k) or ("add_embedding" in k) or ("label_emb" in k) for k in low):
         arch = "sdxl"
     else:
@@ -108,10 +111,15 @@ def inspect(path):
 def _check(info):
     if not info["lora"]:
         raise ValueError("this file isn't a LoRA (it looks like a full model or something else)")
-    if info["arch"] != "sdxl":
+    if info["arch"] not in ("sdxl", "anima"):
         what = {"sd15": "Stable Diffusion 1.5", "sd2": "Stable Diffusion 2", "flux": "Flux"}.get(info["arch"], "an unknown")
-        raise ValueError(f"this is {what} LoRA; the studio's image models are SDXL-based (SDXL, NoobAI/Illustrious, "
-                         "Animagine, Pony): pick the SDXL / Illustrious / NoobAI / Pony version of the LoRA")
+        raise ValueError(f"this is {what} LoRA; the studio's image models take SDXL-family LoRAs (SDXL, "
+                         "NoobAI/Illustrious, Animagine, Pony) or Anima LoRAs: pick one of those versions of the LoRA")
+
+
+def kind(m):
+    """'anima' or 'sdxl' for a stored LoRA."""
+    return (m.get("info") or {}).get("arch") or "sdxl"
 
 
 # --- the library ---------------------------------------------------------------------------------------------------
@@ -147,7 +155,7 @@ def _split(v):
     return list(dict.fromkeys(t.strip() for t in items if str(t).strip()))
 
 
-def add(name, src, triggers=None, look=None, weight=0.8, source="", log=print):
+def add(name, src, triggers=None, look=None, weight=0.8, source="", log=print, always=False):
     """Store a checked .safetensors LoRA under the character's name. src: a file path (it's copied)."""
     name = str(name or "").strip()
     if not name:
@@ -172,9 +180,11 @@ def add(name, src, triggers=None, look=None, weight=0.8, source="", log=print):
         meta = {"slug": s, "name": name, "triggers": trig or info["tags"][:2], "look": _split(look),
                 "weight": max(0.0, min(1.5, float(weight or 0.8))), "source": str(source)[:500],
                 "sha256": h.hexdigest(), "size": (d / "lora.safetensors").stat().st_size, "info": info,
+                "always": bool(always),
                 "added": time.strftime("%Y-%m-%d %H:%M")}
         _meta_path(s).write_text(json.dumps(meta, indent=1, ensure_ascii=False), encoding="utf-8")
-    log(f"imported {name}: SDXL LoRA, {meta['size'] // 1024 // 1024} MB, sha256 {meta['sha256'][:12]}...")
+    log(f"imported {name}: {'Anima' if info['arch'] == 'anima' else 'SDXL'} LoRA, {meta['size'] // 1024 // 1024} MB, "
+        f"sha256 {meta['sha256'][:12]}...")
     if not trig and info["tags"]:
         log(f"  trigger words taken from its training tags: {', '.join(meta['triggers'])} (edit them if the LoRA's "
             "page lists different ones)")
@@ -192,6 +202,8 @@ def update(s, **kw):
         m["weight"] = max(0.0, min(1.5, float(kw["weight"])))
     if kw.get("name"):
         m["name"] = str(kw["name"]).strip()
+    if kw.get("always") is not None:
+        m["always"] = bool(kw["always"])
     m.pop("file", None)
     _meta_path(m["slug"]).write_text(json.dumps(m, indent=1, ensure_ascii=False), encoding="utf-8")
     return get(m["slug"])
@@ -235,10 +247,17 @@ def set_enabled(name, s, on):
     return cur
 
 
-def for_characters(name, characters):
-    """The project's imported LoRAs for the requested characters (matched by name, case-insensitive)."""
+def for_characters(name, characters, arch=None):
+    """The project's imported LoRAs for the requested characters (matched by name, case-insensitive).
+    arch: only that kind ('sdxl' or 'anima')."""
     want = {str(c).strip().lower() for c in characters or [] if str(c).strip()}
-    return [m for m in enabled(name) if m["name"].lower() in want or m["slug"] in want]
+    return [m for m in enabled(name) if (m["name"].lower() in want or m["slug"] in want)
+            and (arch is None or kind(m) == arch)]
+
+
+def always_on(name, arch):
+    """The project's enabled LoRAs marked "always on" (style LoRAs) of that kind."""
+    return [m for m in enabled(name) if m.get("always") and kind(m) == arch]
 
 
 def prompt_tags(m, one=True):

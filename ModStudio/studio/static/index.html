@@ -373,13 +373,14 @@ td textarea{min-height:38px;font-family:inherit;font-size:13px}.issue{outline:1p
   <div id="cl_list" style="margin-top:8px"></div><div id="cl_imgs" class="gal" style="margin-top:6px"></div>
  </div>
  <div class="card"><h2>Imported character LoRAs</h2>
-  <p class="muted">Use a character LoRA someone already trained (Civitai, Hugging Face) instead of training one. Pick the <b>SDXL / Illustrious / NoobAI / Pony</b> version, <span class="mono">.safetensors</span> only. Give it the name you'll type in <b>Characters</b>, and copy its trigger words from the LoRA's page. It works next to the game's trained style: the style gives the art look, the LoRA gives the character. Downloads that need an account use the <span class="mono">CIVITAI_TOKEN</span> / <span class="mono">HF_TOKEN</span> Vast environment variables.</p>
+  <p class="muted">Use a LoRA someone already trained (Civitai, Hugging Face, or a file you have) instead of training one. Pick the <b>SDXL / Illustrious / NoobAI / Pony</b> version for those models, or the <b>Anima</b> version for Anima projects (the studio tells them apart and only uses the right kind), <span class="mono">.safetensors</span> only. Tick <b>always on</b> for a style LoRA that should apply to every Anima image, not just one character. Give it the name you'll type in <b>Characters</b>, and copy its trigger words from the LoRA's page. It works next to the game's trained style: the style gives the art look, the LoRA gives the character. Downloads that need an account use the <span class="mono">CIVITAI_TOKEN</span> / <span class="mono">HF_TOKEN</span> Vast environment variables.</p>
   <div class="row"><input id="il_name" placeholder="name, e.g. Kaguya" style="width:140px"><input id="il_trig" class="grow" placeholder="trigger words from the LoRA page, e.g. shinomiya kaguya">
    <label class="muted" title="LoRA strength: 0.6-0.9 for most character LoRAs">weight</label><input id="il_w" value="0.8" style="width:45px"></div>
   <div class="row" style="margin-top:4px"><input id="il_look" class="grow" placeholder="look tags (optional, the LoRA page's usual prompt): black hair, red eyes, folded ponytail, school uniform"></div>
   <div class="row" style="margin-top:4px"><input id="il_url" class="grow" placeholder="https://civitai.com/models/... or a huggingface.co .safetensors link">
    <button class="b p" onclick="ilDownload()">Download</button>
-   <span class="muted">or</span><input type="file" id="il_file" accept=".safetensors" onchange="ilUpload()" style="width:210px"></div>
+   <span class="muted">or upload</span><input type="file" id="il_file" accept=".safetensors" onchange="ilUpload()" style="width:210px">
+   <label class="muted" title="Anima LoRAs: apply to every image in projects that use it (style LoRAs), not only when the character is named"><input type="checkbox" id="il_always"> always on</label></div>
   <div class="approvals"></div>
   <div id="il_st" class="muted" style="margin-top:4px"></div><div id="il_list" style="margin-top:8px"></div>
  </div>
@@ -1088,6 +1089,8 @@ async function loadDocs(){try{const w=await api("/api/web/setting");$("webon").c
 async function ilLoad(){try{const d=await api("/api/charlora/list?project="+encodeURIComponent(P||""));
   $("il_list").innerHTML=d.loras.length?d.loras.map(m=>`<div class="row" style="margin-bottom:6px;flex-wrap:wrap">
    <label title="use it in this project"><input type="checkbox" ${m.enabled?"checked":""} onchange="ilSet('${m.slug}',{enabled:this.checked})"> <b>${esc(m.name)}</b></label>
+   <span class="muted" title="which image models it works with">${((m.info||{}).arch==="anima")?"Anima":"SDXL"}</span>
+   ${((m.info||{}).arch==="anima")?`<label class="muted" title="apply to every image, not only when this character is named"><input type="checkbox" ${m.always?"checked":""} onchange="ilSet('${m.slug}',{always:this.checked})"> always</label>`:""}
    <input class="grow" value="${esc(m.triggers.join(", "))}" title="trigger words" onchange="ilSet('${m.slug}',{triggers:this.value})">
    <input value="${m.weight}" style="width:45px" title="weight" onchange="ilSet('${m.slug}',{weight:+this.value})">
    <span class="muted" title="sha256 ${m.sha256}">${Math.round(m.size/1048576)} MB</span>
@@ -1099,10 +1102,10 @@ async function ilDel(slug,name){if(!confirm(`Delete the imported LoRA ${name}? (
 function ilDownload(){const url=val("il_url").trim(),name=val("il_name").trim();if(!url||!name)return alert("Give a name and a link");
   job("/api/charlora/download",{url,name,triggers:val("il_trig"),look:val("il_look"),weight:+val("il_w")||0.8,project:P||""},()=>ilLoad())}
 async function ilUpload(){const f=$("il_file").files[0];if(!f)return;const name=val("il_name").trim()||f.name.replace(/\.safetensors$/i,"");
-  const q=new URLSearchParams({file:f.name,name,triggers:val("il_trig"),look:val("il_look"),weight:val("il_w")||"0.8",project:P||""});
+  const q=new URLSearchParams({file:f.name,name,triggers:val("il_trig"),look:val("il_look"),weight:val("il_w")||"0.8",project:P||"",always:$("il_always").checked?"1":""});
   $("il_st").textContent="uploading and checking "+f.name+" ...";
   const r=await fetch("/api/charlora/upload?"+q,{method:"PUT",headers:{"X-Key":KEY},body:f});const d=await r.json();
-  $("il_file").value="";if(d.error){$("il_st").textContent="";return alert(d.error)}$("il_st").textContent=`${d.name} imported (${(d.info||{}).arch||""} LoRA): type ${d.name} in Characters`;ilLoad()}
+  $("il_file").value="";if(d.error){$("il_st").textContent="";return alert(d.error)}$("il_st").textContent=`${d.name} imported (${((d.info||{}).arch==="anima")?"Anima":"SDXL"} LoRA)`+(d.always?": applies to every Anima image in this project":`: type ${d.name} in Characters`);ilLoad()}
 async function clLoad(){try{const d=await api("/api/charlib");$("cl_list").innerHTML=d.characters.length?d.characters.map(c=>`<div class="row" style="margin-bottom:4px"><b style="width:150px">${esc(c.name)}</b><span class="muted grow mono">${esc(c.tag)} · ${c.images} images${c.updated?" · "+esc(c.updated):""}</span>
   <button class="b" onclick="clShow('${esc(c.name).replace(/'/g,"\\'")}')">View</button><button class="b" onclick="$('cl_tag').value='${esc(c.tag)}';$('cl_name').value='${esc(c.name).replace(/'/g,"\\'")}';clDownload()" title="Add more images with the tag, extra tags and number above (keeps the ones you have, never re-adds removed ones)">More</button>
   <button class="b p" onclick="clUse('${esc(c.name).replace(/'/g,"\\'")}')">Use in this project</button>

@@ -163,7 +163,16 @@ def _download(url, dst: Path, log, label):
 
 def install(log=print):
     """Download Godot (the Linux editor, run headless) and the export templates the studio uses."""
-    with _install_lock:
+    if not _install_lock.acquire(blocking=False):
+        raise RuntimeError("Godot is already being installed (see the earlier install's progress); wait for it to finish")
+    try:
+        return _install(log)
+    finally:
+        _install_lock.release()
+
+
+def _install(log):
+    if True:
         h = home()
         h.mkdir(parents=True, exist_ok=True)
         (h / "._sc_").touch()                                   # self-contained: settings + templates beside it
@@ -187,8 +196,14 @@ def install(log=print):
             td.mkdir(parents=True, exist_ok=True)
             got = [0]
 
-            def count(n):
+            last = [0, time.time()]
+
+            def count(n):                      # progress every 16 MB, so a slow download never looks frozen
                 got[0] += n
+                if got[0] - last[0] >= 16 << 20:
+                    rate = (got[0] - last[0]) / max(time.time() - last[1], 0.1) / (1 << 20)
+                    log(f"  templates: {got[0] >> 20} MB of about 120 MB downloaded ({rate:.1f} MB/s)")
+                    last[0], last[1] = got[0], time.time()
             log(f"Reading the export templates out of the template pack ({len(missing)} files, about 230 MB) ...")
             try:
                 rf = _RangeFile(RELEASES + TEMPLATES_TPZ, count)

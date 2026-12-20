@@ -9,14 +9,17 @@ import urllib.request
 from pathlib import Path
 
 MS = Path("/workspace/modstudio")
-HF = Path(os.environ.get("HF_HOME", "/workspace/.cache/huggingface"))
+HF = Path("/workspace/.cache/huggingface")   # where the installer downloads (it sets HF_HOME itself; the
+                                             # terminal's own HF_HOME, e.g. Vast's /workspace/.hf_home, is elsewhere)
 env = {}
 if (MS / "install.env").exists():
     for line in (MS / "install.env").read_text().splitlines():
         if "=" in line:
             k, v = line.split("=", 1)
             env[k] = v
-MODEL = os.environ.get("MODSTUDIO_MODEL") or env.get("MODSTUDIO_MODEL", "trohrbaugh/Qwen3.6-27B-heretic")
+MODEL = os.environ.get("MODSTUDIO_MODEL") or env.get("MODSTUDIO_MODEL") or (
+    "huihui-ai/Huihui-Qwen3.6-27B-abliterated" if "--huihui" in os.environ.get("MODSTUDIO_INSTALL_FLAGS", "")
+    else "trohrbaugh/Qwen3.6-27B-heretic")
 failed = False
 
 
